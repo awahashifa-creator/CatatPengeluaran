@@ -1,362 +1,276 @@
-import {
-  createUserWithEmailAndPassword,
-  EmailAuthProvider,
-  reauthenticateWithCredential,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  updatePassword,
-  updateProfile,
-  User as FirebaseUser,
-} from 'firebase/auth';
-import {
-  doc,
-  getDoc,
-  serverTimestamp,
-  Timestamp,
-  updateDoc,
-  writeBatch,
-} from 'firebase/firestore';
-import {
-  ADMIN_BOOTSTRAP_EMAIL,
-  auth,
-  db,
-  googleProvider,
-  handleFirestoreError,
-  OperationType,
-} from '../lib/firebase';
-import { User, UserRole } from '../types';
-import { USERNAME_REGEX } from './firestoreService';
+import { StoredUserAccount, User, UserRole } from '../types';
 
-const LEGACY_CURRENT_USER_KEY = 'catat_pengeluaran_current_user_v1';
-const LEGACY_USERS_KEY = 'catat_pengeluaran_users_v1';
-const PENDING_PROFILE_PREFIX = 'catat_pending_profile_';
-
-// Track active auth actions so onAuthStateChanged does not race with login/register/admin role checks
-let activeAuthOperations = 0;
-
-export function isAuthOperationInProgress(): boolean {
-  return activeAuthOperations > 0;
-}
+export const LOCAL_USERS_KEY = 'catat_pengeluaran_users_v1';
+export const LOCAL_CURRENT_USER_KEY = 'catat_pengeluaran_current_user_v1';
+export const ADMIN_BOOTSTRAP_EMAIL = 'admin@catatpengeluaran.local';
+export const USERNAME_REGEX = /^[a-z0-9_-]{3,30}$/;
 
 export interface AuthActionResult {
   success: boolean;
   user?: User;
   error?: string;
-  needsEmailVerification?: boolean;
-  needsUsernameSetup?: boolean;
-  email?: string;
-  suggestedUsername?: string;
-  suggestedName?: string;
+  needsAdminSetup?: boolean;
 }
 
-interface PendingProfilePayload {
-  name: string;
-  username: string;
-  role: UserRole;
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 
-export function isCustomSessionActive(): boolean {
-  return false;
-}
-
-export function getCustomSessionUser(): User | null {
-  return null;
-}
-
-export async function getActiveAuthHeader(): Promise<Record<string, string>> {
-  const fbUser = auth.currentUser;
-  if (fbUser) {
-    const idToken = await fbUser.getIdToken();
-    return { Authorization: `Bearer ${idToken}` };
-  }
-  return {};
-}
-
-function toIsoString(val: unknown): string {
-  if (val instanceof Timestamp) {
-    return val.toDate().toISOString();
-  }
-  if (typeof val === 'string' && val.trim()) {
-    return val;
-  }
-  return new Date().toISOString();
-}
-
-export function clearLegacyAuthStorage(): void {
-  try {
-    localStorage.removeItem(LEGACY_CURRENT_USER_KEY);
-    localStorage.removeItem(LEGACY_USERS_KEY);
-    sessionStorage.removeItem('catat_pengeluaran_session_user_v1');
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-function savePendingProfile(uid: string, payload: PendingProfilePayload): void {
-  try {
-    localStorage.setItem(`${PENDING_PROFILE_PREFIX}${uid}`, JSON.stringify(payload));
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-function loadPendingProfile(uid: string): PendingProfilePayload | null {
-  try {
-    const raw = localStorage.getItem(`${PENDING_PROFILE_PREFIX}${uid}`);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed.name === 'string' && typeof parsed.username === 'string') {
-      return {
-        name: parsed.name,
-        username: parsed.username,
-        role: parsed.role === 'admin' ? 'admin' : 'user',
-      };
+function generateSaltHex(byteLength = 16): string {
+  const bytes = new Uint8Array(byteLength);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < byteLength; i++) {
+      bytes[i] = Math.floor(Math.random() * 256);
     }
-  } catch {
-    // Ignore parse errors
   }
-  return null;
+  return bytesToHex(bytes);
 }
 
-function clearPendingProfile(uid: string): void {
-  try {
-    localStorage.removeItem(`${PENDING_PROFILE_PREFIX}${uid}`);
-  } catch {
-    // Ignore storage errors
+async function sha256Hex(input: string): Promise<string> {
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const encoded = new TextEncoder().encode(input);
+    const digest = await crypto.subtle.digest('SHA-256', encoded);
+    return bytesToHex(new Uint8Array(digest));
   }
+  // Fallback deterministic mixing only if Web Crypto subtle is unavailable (e.g. non-secure context)
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= ch + i;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
 }
 
-function mapFirebaseAuthError(err: any): string {
-  const code = err?.code || '';
-  switch (code) {
-    case 'auth/invalid-credential':
-    case 'auth/wrong-password':
-    case 'auth/user-not-found':
-      return 'Email atau kata sandi salah. Silakan periksa kembali.';
-    case 'auth/invalid-email':
-      return 'Format alamat email tidak valid.';
-    case 'auth/email-already-in-use':
-      return 'Alamat email ini sudah terdaftar. Silakan masuk atau gunakan Lupa Password.';
-    case 'auth/weak-password':
-      return 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.';
-    case 'auth/too-many-requests':
-      return 'Terlalu banyak percobaan login. Silakan tunggu beberapa saat lalu coba lagi.';
-    case 'auth/network-request-failed':
-      return 'Koneksi internet terganggu. Pastikan perangkat Anda terhubung ke internet.';
-    case 'auth/requires-recent-login':
-      return 'Demi keamanan, silakan keluar lalu masuk kembali sebelum mengubah kata sandi.';
-    case 'auth/user-disabled':
-      return 'Akun ini telah dinonaktifkan.';
-    case 'auth/operation-not-allowed':
-      return 'Login Email & Kata Sandi belum diaktifkan di Firebase Console (Authentication → Sign-in method → Email/Password). Aktifkan terlebih dahulu atau gunakan tombol Masuk dengan Google.';
-    case 'auth/popup-closed-by-user':
-      return 'Jendela login Google ditutup sebelum selesai. Silakan coba lagi.';
-    case 'auth/popup-blocked':
-      return 'Popup login Google diblokir oleh browser. Izinkan popup untuk situs ini lalu coba lagi.';
-    case 'auth/unauthorized-domain':
-      return 'Domain aplikasi ini belum didaftarkan di Authorized Domains Firebase Authentication (Authentication → Settings → Authorized domains).';
-    default:
-      return err?.message || 'Terjadi kesalahan autentikasi. Silakan coba lagi.';
-  }
+export async function hashPasswordLocal(password: string): Promise<string> {
+  const salt = generateSaltHex(16);
+  const digest = await sha256Hex(`${salt}:${password}`);
+  return `${salt}:${digest}`;
 }
 
-function deriveSuggestedUsername(fbUser: FirebaseUser): string {
-  const emailLocal = (fbUser.email || '').split('@')[0] || '';
-  const cleaned = emailLocal.toLowerCase().replace(/[^a-z0-9_-]/g, '');
-  if (cleaned.length >= 3) {
-    return cleaned.slice(0, 24);
+export async function verifyPasswordLocal(password: string, storedHash?: string): Promise<boolean> {
+  if (!storedHash || typeof storedHash !== 'string') return false;
+  const parts = storedHash.split(':');
+  if (parts.length !== 2) return false;
+  const [salt, expectedHex] = parts;
+  if (!salt || !expectedHex) return false;
+
+  const actualHex = await sha256Hex(`${salt}:${password}`);
+  if (actualHex.length !== expectedHex.length) return false;
+
+  let diff = 0;
+  for (let i = 0; i < actualHex.length; i++) {
+    diff |= actualHex.charCodeAt(i) ^ expectedHex.charCodeAt(i);
   }
-  return `user-${fbUser.uid.slice(0, 6).toLowerCase()}`;
+  return diff === 0;
 }
 
-async function fetchOrProvisionVerifiedProfile(
-  fbUser: FirebaseUser,
-  asAdmin?: boolean
-): Promise<AuthActionResult> {
-  const userRef = doc(db, 'users', fbUser.uid);
-  let userSnap;
-  try {
-    userSnap = await getDoc(userRef);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, `users/${fbUser.uid}`);
-  }
-
-  const isBootstrapAdmin =
-    (fbUser.email || '').toLowerCase() === ADMIN_BOOTSTRAP_EMAIL.toLowerCase();
-
-  if (userSnap.exists()) {
-    const data = userSnap.data();
-    let role: UserRole = data.role === 'admin' ? 'admin' : 'user';
-
-    if (isBootstrapAdmin && role !== 'admin') {
-      role = 'admin';
-    }
-
-    if (asAdmin === true && role !== 'admin') {
-      await signOut(auth);
-      return {
-        success: false,
-        error: 'Akun ini tidak memiliki hak akses Administrator.',
-      };
-    }
-
-    if (asAdmin === false && role === 'admin') {
-      await signOut(auth);
-      return {
-        success: false,
-        error: 'Akun Administrator bersifat privat. Silakan masuk melalui menu Login Administrator.',
-      };
-    }
-
-    try {
-      await updateDoc(userRef, {
-        lastLogin: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    } catch {
-      // Non-fatal
-    }
-
-    const user: User = {
-      id: fbUser.uid,
-      name: typeof data.name === 'string' ? data.name : fbUser.displayName || 'Pengguna',
-      email: typeof data.email === 'string' ? data.email : fbUser.email || '',
-      username: typeof data.username === 'string' ? data.username : undefined,
-      role,
-      createdAt: toIsoString(data.createdAt),
-      lastLogin: new Date().toISOString(),
-    };
-
-    clearPendingProfile(fbUser.uid);
-    return { success: true, user };
-  }
-
-  const pending = loadPendingProfile(fbUser.uid);
-  const resolvedName =
-    pending?.name || fbUser.displayName || (isBootstrapAdmin ? 'Administrator' : 'Pengguna');
-  const resolvedUsername =
-    pending?.username || (isBootstrapAdmin ? 'admin' : deriveSuggestedUsername(fbUser));
-
-  if (asAdmin === true && !isBootstrapAdmin) {
-    await signOut(auth);
-    return {
-      success: false,
-      error: 'Akun ini bukan akun Administrator resmi.',
-    };
-  }
-
-  const setupRes = await completeCloudProfileSetup(fbUser, resolvedUsername, resolvedName, true);
-  if (setupRes.success && setupRes.user) {
-    if (asAdmin === false && setupRes.user.role === 'admin') {
-      await signOut(auth);
-      return {
-        success: false,
-        error: 'Akun Administrator bersifat privat. Silakan masuk melalui menu Login Administrator.',
-      };
-    }
-    return setupRes;
-  }
-
+export function toPublicUser(acc: StoredUserAccount): User {
   return {
-    success: false,
-    needsUsernameSetup: true,
-    email: fbUser.email || '',
-    suggestedUsername: resolvedUsername,
-    suggestedName: resolvedName,
+    id: acc.id,
+    name: acc.name,
+    email: acc.email,
+    username: acc.username,
+    role: acc.role === 'admin' ? 'admin' : 'user',
+    createdAt: acc.createdAt,
+    lastLogin: acc.lastLogin,
   };
 }
 
-export async function resolveCloudSessionUser(fbUser: FirebaseUser): Promise<AuthActionResult> {
-  if (!fbUser.emailVerified) {
-    return {
-      success: false,
-      needsEmailVerification: true,
-      email: fbUser.email || '',
-    };
+export function readStoredAccounts(): StoredUserAccount[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_USERS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is StoredUserAccount =>
+        Boolean(item && typeof item.id === 'string' && typeof item.email === 'string')
+    );
+  } catch {
+    return [];
   }
-  await fbUser.getIdToken(true);
-  return fetchOrProvisionVerifiedProfile(fbUser);
 }
 
-export async function loginWithEmailOrHintCloud(
+export function writeStoredAccounts(accounts: StoredUserAccount[]): void {
+  localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(accounts));
+}
+
+export function setLocalSessionUser(user: User | null): void {
+  try {
+    if (!user) {
+      localStorage.removeItem(LOCAL_CURRENT_USER_KEY);
+      return;
+    }
+    const cleanUser: User = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      username: user.username,
+      role: user.role === 'admin' ? 'admin' : 'user',
+      createdAt: user.createdAt,
+      lastLogin: user.lastLogin,
+    };
+    localStorage.setItem(LOCAL_CURRENT_USER_KEY, JSON.stringify(cleanUser));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function getLocalSessionUser(): User | null {
+  try {
+    const raw = localStorage.getItem(LOCAL_CURRENT_USER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed.id !== 'string' || typeof parsed.email !== 'string') {
+      return null;
+    }
+
+    const accounts = readStoredAccounts();
+    const matched = accounts.find((acc) => acc.id === parsed.id);
+    if (!matched) {
+      localStorage.removeItem(LOCAL_CURRENT_USER_KEY);
+      return null;
+    }
+
+    return toPublicUser(matched);
+  } catch {
+    return null;
+  }
+}
+
+function deriveUniqueUsername(baseInput: string, existing: StoredUserAccount[]): string {
+  const localPart = (baseInput.split('@')[0] || 'user')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '');
+  const taken = new Set(existing.map((u) => (u.username || '').toLowerCase()));
+  taken.add('admin');
+  taken.add('administrator');
+
+  let candidate = localPart.length >= 3 ? localPart.slice(0, 22) : `user-${generateSaltHex(2)}`;
+  if (!USERNAME_REGEX.test(candidate) || taken.has(candidate)) {
+    candidate = `user-${generateSaltHex(3)}`;
+  }
+
+  for (let i = 0; i < 10 && taken.has(candidate); i++) {
+    candidate = `${candidate.slice(0, 22)}-${generateSaltHex(2)}`;
+  }
+  return candidate;
+}
+
+export function checkAdminLocalConfigured(): boolean {
+  const accounts = readStoredAccounts();
+  return accounts.some((acc) => acc.role === 'admin' && Boolean(acc.passwordHash));
+}
+
+export async function loginLocal(
   identifier: string,
   password: string,
   asAdmin = false
 ): Promise<AuthActionResult> {
-  const trimmed = identifier.trim();
+  const trimmed = identifier.trim().toLowerCase();
   if (!trimmed || !password) {
     return {
       success: false,
-      error: 'Email/username dan kata sandi wajib diisi.',
+      error: 'Email atau username dan kata sandi wajib diisi.',
     };
   }
 
-  const lower = trimmed.toLowerCase();
-  let emailToUse = lower;
+  const accounts = readStoredAccounts();
 
-  if (asAdmin && (lower === 'admin' || lower === 'administrator')) {
-    emailToUse = ADMIN_BOOTSTRAP_EMAIL.toLowerCase();
-  } else if (!lower.includes('@')) {
-    return {
-      success: false,
-      error:
-        'Silakan masuk menggunakan alamat email terdaftar Anda (contoh: nama@email.com), atau gunakan tombol Masuk dengan Google.',
-    };
-  }
-
-  activeAuthOperations += 1;
-  try {
-    const cred = await signInWithEmailAndPassword(auth, emailToUse, password);
-    const fbUser = cred.user;
-    await fbUser.reload();
-
-    if (!fbUser.emailVerified) {
+  if (asAdmin) {
+    const adminAcc = accounts.find((acc) => acc.role === 'admin');
+    if (!adminAcc || !adminAcc.passwordHash) {
       return {
         success: false,
-        needsEmailVerification: true,
-        email: fbUser.email || emailToUse,
-        error:
-          'Email Anda belum diverifikasi. Silakan klik tautan verifikasi pada email Anda lalu lanjutkan.',
+        needsAdminSetup: true,
+        error: 'Akun Administrator belum diaktifkan. Silakan buat kata sandi Administrator terlebih dahulu.',
       };
     }
 
-    await fbUser.getIdToken(true);
-    return await fetchOrProvisionVerifiedProfile(fbUser, asAdmin);
-  } catch (err: any) {
+    const matchesAdminId =
+      trimmed === 'admin' ||
+      trimmed === 'administrator' ||
+      trimmed === adminAcc.email.toLowerCase() ||
+      (adminAcc.username && trimmed === adminAcc.username.toLowerCase());
+
+    if (!matchesAdminId) {
+      return {
+        success: false,
+        error: 'Username atau email Administrator tidak cocok.',
+      };
+    }
+
+    const passwordValid = await verifyPasswordLocal(password, adminAcc.passwordHash);
+    if (!passwordValid) {
+      return {
+        success: false,
+        error: 'Kata sandi Administrator salah. Silakan coba lagi.',
+      };
+    }
+
+    const nowIso = new Date().toISOString();
+    const updatedAccounts = accounts.map((acc) =>
+      acc.id === adminAcc.id ? { ...acc, lastLogin: nowIso } : acc
+    );
+    writeStoredAccounts(updatedAccounts);
+
+    const publicAdmin = toPublicUser({ ...adminAcc, lastLogin: nowIso });
+    setLocalSessionUser(publicAdmin);
+    return { success: true, user: publicAdmin };
+  }
+
+  const targetAcc = accounts.find(
+    (acc) =>
+      acc.email.toLowerCase() === trimmed ||
+      (acc.username && acc.username.toLowerCase() === trimmed)
+  );
+
+  if (!targetAcc) {
     return {
       success: false,
-      error: mapFirebaseAuthError(err),
+      error: 'Email atau username belum terdaftar. Silakan periksa kembali atau daftar akun baru.',
     };
-  } finally {
-    activeAuthOperations = Math.max(0, activeAuthOperations - 1);
   }
-}
 
-export async function loginWithGoogleCloud(asAdmin = false): Promise<AuthActionResult> {
-  activeAuthOperations += 1;
-  try {
-    const cred = await signInWithPopup(auth, googleProvider);
-    const fbUser = cred.user;
-    await fbUser.reload();
-    await fbUser.getIdToken(true);
-    return await fetchOrProvisionVerifiedProfile(fbUser, asAdmin);
-  } catch (err: any) {
+  if (targetAcc.role === 'admin') {
     return {
       success: false,
-      error: mapFirebaseAuthError(err),
+      error: 'Akun Administrator bersifat privat. Silakan masuk melalui menu Login Administrator.',
     };
-  } finally {
-    activeAuthOperations = Math.max(0, activeAuthOperations - 1);
   }
+
+  const passwordValid = await verifyPasswordLocal(password, targetAcc.passwordHash);
+  if (!passwordValid) {
+    return {
+      success: false,
+      error: 'Kata sandi salah. Pastikan Anda memasukkan kata sandi yang benar.',
+    };
+  }
+
+  const nowIso = new Date().toISOString();
+  const updatedAccounts = accounts.map((acc) =>
+    acc.id === targetAcc.id ? { ...acc, lastLogin: nowIso } : acc
+  );
+  writeStoredAccounts(updatedAccounts);
+
+  const publicUser = toPublicUser({ ...targetAcc, lastLogin: nowIso });
+  setLocalSessionUser(publicUser);
+  return { success: true, user: publicUser };
 }
 
-export async function registerWithEmailCloud(
+export async function registerUserLocal(
   rawName: string,
   rawEmail: string,
-  password: string
+  password: string,
+  rawUsername?: string
 ): Promise<AuthActionResult> {
   const cleanName = rawName.trim().slice(0, 80);
   const cleanEmail = rawEmail.trim().toLowerCase();
@@ -377,50 +291,58 @@ export async function registerWithEmailCloud(
     return { success: false, error: 'Kata sandi harus antara 6 hingga 128 karakter.' };
   }
 
-  activeAuthOperations += 1;
-  try {
-    const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
-    const fbUser = cred.user;
-    const suggestedUsername = deriveSuggestedUsername(fbUser);
-
-    savePendingProfile(fbUser.uid, {
-      name: cleanName,
-      username: suggestedUsername,
-      role: 'user',
-    });
-
-    try {
-      await updateProfile(fbUser, { displayName: cleanName });
-    } catch {
-      // Non-fatal
-    }
-
-    try {
-      await sendEmailVerification(fbUser);
-    } catch {
-      // User can resend from verify-email screen
-    }
-
+  const accounts = readStoredAccounts();
+  if (accounts.some((u) => u.email.toLowerCase() === cleanEmail)) {
     return {
       success: false,
-      needsEmailVerification: true,
-      email: cleanEmail,
+      error: 'Alamat email ini sudah terdaftar. Silakan masuk melalui Form Login.',
     };
-  } catch (err: any) {
-    return {
-      success: false,
-      error: mapFirebaseAuthError(err),
-    };
-  } finally {
-    activeAuthOperations = Math.max(0, activeAuthOperations - 1);
   }
+
+  let cleanUsername = (rawUsername || '').trim().toLowerCase();
+  if (cleanUsername) {
+    if (cleanUsername === 'admin' || cleanUsername === 'administrator') {
+      return {
+        success: false,
+        error: 'Username tersebut dicadangkan untuk Administrator.',
+      };
+    }
+    if (!USERNAME_REGEX.test(cleanUsername)) {
+      return {
+        success: false,
+        error: 'Username harus 3–30 karakter (huruf kecil, angka, _ atau -).',
+      };
+    }
+    if (accounts.some((u) => (u.username || '').toLowerCase() === cleanUsername)) {
+      return {
+        success: false,
+        error: `Username "@${cleanUsername}" sudah digunakan. Pilih username lain.`,
+      };
+    }
+  } else {
+    cleanUsername = deriveUniqueUsername(cleanEmail, accounts);
+  }
+
+  const nowIso = new Date().toISOString();
+  const passwordHash = await hashPasswordLocal(password);
+  const newUser: StoredUserAccount = {
+    id: `local-${Date.now()}-${generateSaltHex(3)}`,
+    name: cleanName,
+    email: cleanEmail,
+    username: cleanUsername,
+    role: 'user',
+    passwordHash,
+    createdAt: nowIso,
+    lastLogin: nowIso,
+  };
+
+  writeStoredAccounts([...accounts, newUser]);
+  const publicUser = toPublicUser(newUser);
+  setLocalSessionUser(publicUser);
+  return { success: true, user: publicUser };
 }
 
-export async function checkAdminAuthConfigured(): Promise<boolean> {
-  return true;
-}
-
-export async function registerAdminWithEmailCloud(
+export async function activateAdminLocal(
   rawName: string,
   rawIdentifier: string,
   password: string
@@ -428,271 +350,118 @@ export async function registerAdminWithEmailCloud(
   const cleanName = (rawName || 'Administrator').trim().slice(0, 80) || 'Administrator';
   const cleanIdentifier = (rawIdentifier || 'admin').trim().toLowerCase();
 
-  const isAllowed =
-    cleanIdentifier === 'admin' ||
-    cleanIdentifier === 'administrator' ||
-    cleanIdentifier === ADMIN_BOOTSTRAP_EMAIL.toLowerCase();
-
-  if (!isAllowed) {
-    return {
-      success: false,
-      error: 'Gunakan username "admin" atau email Administrator resmi sistem.',
-    };
+  if (!cleanIdentifier) {
+    return { success: false, error: 'Username atau email Administrator wajib diisi.' };
   }
   if (password.length < 6 || password.length > 128) {
     return { success: false, error: 'Kata sandi Administrator minimal 6 karakter.' };
   }
 
-  const adminEmail = ADMIN_BOOTSTRAP_EMAIL.toLowerCase();
-  activeAuthOperations += 1;
-  try {
-    const cred = await createUserWithEmailAndPassword(auth, adminEmail, password);
-    const fbUser = cred.user;
-
-    savePendingProfile(fbUser.uid, {
-      name: cleanName,
-      username: 'admin',
-      role: 'admin',
-    });
-
-    try {
-      await updateProfile(fbUser, { displayName: cleanName });
-    } catch {
-      // Non-fatal
-    }
-
-    try {
-      await sendEmailVerification(fbUser);
-    } catch {
-      // Admin can resend from verify-email screen
-    }
-
+  const accounts = readStoredAccounts();
+  const existingAdmin = accounts.find((u) => u.role === 'admin' && Boolean(u.passwordHash));
+  if (existingAdmin) {
     return {
       success: false,
-      needsEmailVerification: true,
-      email: adminEmail,
-    };
-  } catch (err: any) {
-    return {
-      success: false,
-      error: mapFirebaseAuthError(err),
-    };
-  } finally {
-    activeAuthOperations = Math.max(0, activeAuthOperations - 1);
-  }
-}
-
-export async function completeCloudProfileSetup(
-  fbUser: FirebaseUser,
-  rawUsername: string,
-  rawName: string,
-  autoResolveCollision = false
-): Promise<AuthActionResult> {
-  const cleanName = (rawName || fbUser.displayName || 'Pengguna').trim().slice(0, 80) || 'Pengguna';
-  let cleanUsername = rawUsername.trim().toLowerCase();
-
-  if (!USERNAME_REGEX.test(cleanUsername)) {
-    if (autoResolveCollision) {
-      cleanUsername = deriveSuggestedUsername(fbUser);
-    } else {
-      return {
-        success: false,
-        error: 'Username harus 3–30 karakter (huruf kecil, angka, _ atau -).',
-      };
-    }
-  }
-
-  await fbUser.reload();
-  if (!fbUser.emailVerified) {
-    return {
-      success: false,
-      needsEmailVerification: true,
-      email: fbUser.email || '',
-      error: 'Email harus diverifikasi terlebih dahulu sebelum menyimpan profil.',
+      error: 'Akun Administrator sudah diaktifkan sebelumnya. Silakan masuk melalui Login Administrator.',
     };
   }
-  await fbUser.getIdToken(true);
 
-  let usernameRef = doc(db, 'usernames', cleanUsername);
-  try {
-    const usernameSnap = await getDoc(usernameRef);
-    if (usernameSnap.exists() && usernameSnap.data()?.userId !== fbUser.uid) {
-      if (autoResolveCollision) {
-        cleanUsername = `${cleanUsername.slice(0, 23)}-${fbUser.uid.slice(0, 5).toLowerCase()}`;
-        usernameRef = doc(db, 'usernames', cleanUsername);
-      } else {
-        return {
-          success: false,
-          error: `Username "@${cleanUsername}" sudah digunakan. Silakan pilih username lain.`,
-        };
-      }
-    }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, `usernames/${cleanUsername}`);
-  }
-
-  const isBootstrapAdmin =
-    (fbUser.email || '').toLowerCase() === ADMIN_BOOTSTRAP_EMAIL.toLowerCase();
-  const role: UserRole = isBootstrapAdmin ? 'admin' : 'user';
-  const userEmail = (fbUser.email || '').slice(0, 120);
-
-  const batch = writeBatch(db);
-  batch.set(doc(db, 'users', fbUser.uid), {
-    id: fbUser.uid,
-    name: cleanName,
-    username: cleanUsername,
-    email: userEmail,
-    role,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-    lastLogin: serverTimestamp(),
-  });
-  batch.set(usernameRef, {
-    username: cleanUsername,
-    userId: fbUser.uid,
-    createdAt: serverTimestamp(),
-  });
-  if (isBootstrapAdmin) {
-    batch.set(doc(db, 'admins', fbUser.uid), {
-      userId: fbUser.uid,
-      email: userEmail,
-      createdAt: serverTimestamp(),
-    });
-  }
-
-  try {
-    await batch.commit();
-  } catch (error: any) {
-    const msg = error?.message || '';
-    if (msg.includes('Missing or insufficient permissions')) {
-      return {
-        success: false,
-        error: 'Username sudah dipakai atau akses belum diizinkan. Coba username lain dan pastikan email sudah terverifikasi.',
-      };
-    }
-    handleFirestoreError(error, OperationType.WRITE, `users/${fbUser.uid}`);
-  }
-
-  try {
-    await updateProfile(fbUser, { displayName: cleanName });
-  } catch {
-    // Non-fatal
-  }
-
-  clearPendingProfile(fbUser.uid);
+  const isEmail = cleanIdentifier.includes('@');
+  const adminEmail = isEmail ? cleanIdentifier : ADMIN_BOOTSTRAP_EMAIL;
+  const adminUsername = isEmail ? 'admin' : cleanIdentifier.replace(/[^a-z0-9_-]/g, '') || 'admin';
 
   const nowIso = new Date().toISOString();
-  const user: User = {
-    id: fbUser.uid,
+  const passwordHash = await hashPasswordLocal(password);
+  const adminRecord: StoredUserAccount = {
+    id: 'local-admin-1',
     name: cleanName,
-    email: userEmail,
-    username: cleanUsername,
-    role,
+    email: adminEmail,
+    username: adminUsername,
+    role: 'admin' as UserRole,
+    passwordHash,
     createdAt: nowIso,
     lastLogin: nowIso,
   };
 
-  return { success: true, user };
+  const filtered = accounts.filter((u) => u.role !== 'admin');
+  writeStoredAccounts([adminRecord, ...filtered]);
+
+  const publicAdmin = toPublicUser(adminRecord);
+  setLocalSessionUser(publicAdmin);
+  return { success: true, user: publicAdmin };
 }
 
-export async function reloadAndCheckVerification(): Promise<AuthActionResult> {
-  const fbUser = auth.currentUser;
-  if (!fbUser) {
-    return {
-      success: false,
-      error: 'Sesi login tidak ditemukan. Silakan masuk kembali melalui form login.',
-    };
-  }
-
-  try {
-    await fbUser.reload();
-    if (!fbUser.emailVerified) {
-      return {
-        success: false,
-        needsEmailVerification: true,
-        email: fbUser.email || '',
-        error: 'Email Anda masih belum terverifikasi. Klik link verifikasi pada email lalu tekan tombol ini lagi.',
-      };
-    }
-    await fbUser.getIdToken(true);
-    return await fetchOrProvisionVerifiedProfile(fbUser);
-  } catch (err: any) {
-    return {
-      success: false,
-      error: mapFirebaseAuthError(err),
-    };
-  }
-}
-
-export async function resendVerificationEmailCloud(): Promise<{ success: boolean; error?: string }> {
-  const fbUser = auth.currentUser;
-  if (!fbUser) {
-    return { success: false, error: 'Sesi login tidak ditemukan. Silakan login ulang.' };
-  }
-  try {
-    await sendEmailVerification(fbUser);
-    return { success: true };
-  } catch (err: any) {
-    return { success: false, error: mapFirebaseAuthError(err) };
-  }
-}
-
-export async function sendPasswordResetCloud(
-  identifier: string
+export async function resetPasswordLocal(
+  identifier: string,
+  newPassword: string
 ): Promise<{ success: boolean; error?: string }> {
-  const trimmed = identifier.trim();
-  if (!trimmed.includes('@')) {
+  const cleanId = identifier.trim().toLowerCase();
+  if (!cleanId) {
+    return { success: false, error: 'Masukkan email atau username akun Anda.' };
+  }
+  if (newPassword.length < 6 || newPassword.length > 128) {
+    return { success: false, error: 'Kata sandi baru harus antara 6 hingga 128 karakter.' };
+  }
+
+  const accounts = readStoredAccounts();
+  const targetIdx = accounts.findIndex(
+    (acc) =>
+      acc.email.toLowerCase() === cleanId ||
+      (acc.username && acc.username.toLowerCase() === cleanId)
+  );
+
+  if (targetIdx === -1) {
     return {
       success: false,
-      error: 'Masukkan alamat email terdaftar Anda untuk menerima tautan reset kata sandi.',
+      error: 'Akun dengan email atau username tersebut tidak ditemukan di perangkat ini.',
     };
   }
 
-  try {
-    await sendPasswordResetEmail(auth, trimmed);
-    return { success: true };
-  } catch (err: any) {
-    return { success: false, error: mapFirebaseAuthError(err) };
-  }
+  const newHash = await hashPasswordLocal(newPassword);
+  const updated = [...accounts];
+  updated[targetIdx] = {
+    ...updated[targetIdx],
+    passwordHash: newHash,
+  };
+  writeStoredAccounts(updated);
+
+  return { success: true };
 }
 
-export async function changeOwnPassword(
+export async function changeOwnPasswordLocal(
+  userId: string,
   currentPassword: string,
   newPassword: string
 ): Promise<{ success: boolean; error?: string }> {
-  if (newPassword.length < 6) {
+  if (!currentPassword) {
+    return { success: false, error: 'Kata sandi saat ini wajib diisi.' };
+  }
+  if (newPassword.length < 6 || newPassword.length > 128) {
     return { success: false, error: 'Kata sandi baru minimal 6 karakter.' };
   }
 
-  const fbUser = auth.currentUser;
-  if (!fbUser || !fbUser.email) {
-    return { success: false, error: 'Sesi login tidak valid. Silakan masuk kembali.' };
+  const accounts = readStoredAccounts();
+  const idx = accounts.findIndex((acc) => acc.id === userId);
+  if (idx === -1) {
+    return { success: false, error: 'Sesi akun tidak ditemukan. Silakan masuk kembali.' };
   }
 
-  const hasPasswordProvider = fbUser.providerData.some((p) => p.providerId === 'password');
-  if (!hasPasswordProvider) {
-    return {
-      success: false,
-      error:
-        'Akun Anda masuk menggunakan Google. Pengelolaan kata sandi dilakukan melalui pengaturan akun Google Anda.',
-    };
+  const valid = await verifyPasswordLocal(currentPassword, accounts[idx].passwordHash);
+  if (!valid) {
+    return { success: false, error: 'Kata sandi saat ini tidak cocok.' };
   }
 
-  try {
-    const credential = EmailAuthProvider.credential(fbUser.email, currentPassword);
-    await reauthenticateWithCredential(fbUser, credential);
-    await updatePassword(fbUser, newPassword);
-    return { success: true };
-  } catch (err: any) {
-    return { success: false, error: mapFirebaseAuthError(err) };
-  }
+  const newHash = await hashPasswordLocal(newPassword);
+  const updated = [...accounts];
+  updated[idx] = {
+    ...updated[idx],
+    passwordHash: newHash,
+  };
+  writeStoredAccounts(updated);
+
+  return { success: true };
 }
 
-export async function logoutCloud(): Promise<void> {
-  clearLegacyAuthStorage();
-  try {
-    await signOut(auth);
-  } catch (err) {
-    console.error('Failed to sign out:', err);
-  }
+export function logoutLocal(): void {
+  setLocalSessionUser(null);
 }

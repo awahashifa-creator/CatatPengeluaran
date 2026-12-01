@@ -13,22 +13,15 @@ import {
   Plus,
   Trash2,
   Info,
-  Mail,
   Loader2,
 } from 'lucide-react';
 import { CategoryDefinition, ExpenseItem, StoredUserAccount, User } from '../types';
-import { isCustomSessionActive, sendPasswordResetCloud } from '../utils/auth';
 import {
-  adminAddCategoryDoc,
-  adminDeleteCategoryDoc,
-  adminResetCategoriesDocs,
-} from '../utils/firestoreService';
-import {
-  addServerCategory,
-  deleteServerCategory,
-  resetServerCategories,
-  resetServerUserPassword,
-} from '../utils/serverDataService';
+  addLocalCategory,
+  adminResetLocalUserPassword,
+  deleteLocalCategory,
+  resetLocalCategories,
+} from '../utils/localDataService';
 import { CATEGORY_COLOR_PRESETS } from '../utils/categories';
 import { downloadSystemBackup, validateAndParseBackup } from '../utils/backup';
 import { getTodayDateString } from '../utils/formatters';
@@ -122,9 +115,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
   if (!isOpen) return null;
 
   const selectedAccount = accounts.find((a) => a.id === selectedUserId);
-  const isSelectedServerAccount = Boolean(selectedAccount?.id?.startsWith('srv-'));
 
-  const handleAdminSendResetEmail = async (e: React.FormEvent) => {
+  const handleAdminResetUserPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setResetSuccess('');
 
@@ -139,63 +131,43 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
       return;
     }
 
-    if (targetUser.id.startsWith('srv-')) {
-      if (targetUser.role === 'admin') {
-        onShowToast('error', 'Kata sandi Administrator tidak dapat direset melalui menu ini.');
-        return;
-      }
-      if (newUserPassword.length < 6) {
-        onShowToast('warning', 'Masukkan kata sandi baru minimal 6 karakter.');
-        return;
-      }
-
-      setIsSubmitting(true);
-      try {
-        const res = await resetServerUserPassword(targetUser.id, newUserPassword);
-        if (res.success) {
-          const msg = `Kata sandi baru untuk ${targetUser.email} berhasil disimpan.`;
-          setResetSuccess(msg);
-          setNewUserPassword('');
-          onShowToast('success', msg, 'Kata Sandi Diperbarui');
-        } else {
-          onShowToast('error', res.error || 'Gagal memperbarui kata sandi pengguna.');
-        }
-      } finally {
-        setIsSubmitting(false);
-      }
+    if (targetUser.role === 'admin') {
+      onShowToast('error', 'Kata sandi Administrator tidak dapat direset melalui menu ini.');
+      return;
+    }
+    if (newUserPassword.length < 6) {
+      onShowToast('warning', 'Masukkan kata sandi baru minimal 6 karakter.');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const res = await sendPasswordResetCloud(targetUser.email);
+      const res = await adminResetLocalUserPassword(targetUser.id, newUserPassword);
       if (res.success) {
-        const msg = `Tautan reset kata sandi telah dikirim ke email ${targetUser.email}.`;
+        const msg = `Kata sandi baru untuk ${targetUser.name} (${targetUser.email}) berhasil disimpan.`;
         setResetSuccess(msg);
-        onShowToast('success', msg, 'Email Reset Terkirim');
+        setNewUserPassword('');
+        onShowToast('success', msg, 'Kata Sandi Diperbarui');
       } else {
-        onShowToast('error', res.error || 'Gagal mengirim email reset kata sandi.');
+        onShowToast('error', res.error || 'Gagal memperbarui kata sandi pengguna.');
       }
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleAddCategorySubmit = async (e: React.FormEvent) => {
+  const handleAddCategorySubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setCategoryActionMessage(null);
     setIsSubmitting(true);
 
     try {
-      const res = isCustomSessionActive()
-        ? await addServerCategory(newCatName, newCatColor, newCatDescription)
-        : await adminAddCategoryDoc(
-            newCatName,
-            currentUser.email,
-            newCatColor,
-            newCatDescription,
-            categories
-          );
+      const res = addLocalCategory(
+        newCatName,
+        currentUser.email,
+        newCatColor,
+        newCatDescription
+      );
 
       if (res.success) {
         setCategoryActionMessage({ type: 'success', text: res.message });
@@ -208,7 +180,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
         onShowToast('error', res.message, 'Gagal Tambah Kategori');
       }
     } catch (err: any) {
-      const msg = err?.message || 'Gagal menyimpan kategori ke database.';
+      const msg = err?.message || 'Gagal menyimpan kategori.';
       setCategoryActionMessage({ type: 'error', text: msg });
       onShowToast('error', msg, 'Gagal Tambah Kategori');
     } finally {
@@ -220,14 +192,12 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
     setCategoryToDelete(cat);
   };
 
-  const confirmDeleteCategory = async () => {
+  const confirmDeleteCategory = () => {
     if (!categoryToDelete) return;
     const cat = categoryToDelete;
     setIsSubmitting(true);
     try {
-      const res = isCustomSessionActive()
-        ? await deleteServerCategory(cat.id)
-        : await adminDeleteCategoryDoc(cat.id, categories);
+      const res = deleteLocalCategory(cat.id);
       if (res.success) {
         setCategoryActionMessage({ type: 'success', text: res.message });
         onCategoriesUpdated?.();
@@ -242,12 +212,10 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
     }
   };
 
-  const confirmResetCategories = async () => {
+  const confirmResetCategories = () => {
     setIsSubmitting(true);
     try {
-      const res = isCustomSessionActive()
-        ? await resetServerCategories()
-        : await adminResetCategoriesDocs(currentUser.email);
+      const res = resetLocalCategories();
       onCategoriesUpdated?.();
       setCategoryActionMessage({ type: 'success', text: res.message });
       onShowToast('info', 'Daftar kategori berhasil direset ke standar sistem.');
@@ -283,7 +251,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
       await onRestoreData(parsed.expenses, parsed.users);
       onShowToast(
         'success',
-        `Data berhasil dipulihkan ke cloud (${parsed.expenses.length} catatan pengeluaran).`,
+        `Data berhasil dipulihkan (${parsed.expenses.length} catatan pengeluaran).`,
         'Restore Berhasil'
       );
       setRestoreJsonInput('');
@@ -351,7 +319,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 </span>
               </h3>
               <p className={`text-xs ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
-                Kelola kategori cloud untuk seluruh user, kirim reset password, dan backup &amp; restore data
+                Kelola kategori untuk seluruh user, atur ulang kata sandi pengguna, dan backup &amp; restore data
               </p>
             </div>
           </div>
@@ -434,10 +402,10 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 />
                 <div className="space-y-1">
                   <h4 className={`text-xs sm:text-sm font-bold ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
-                    Kategori Pengeluaran Cloud untuk Seluruh Pengguna
+                    Kategori Pengeluaran untuk Seluruh Pengguna
                   </h4>
                   <p className={`text-xs leading-relaxed ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
-                    Setiap kategori yang ditambahkan di sini akan <strong>langsung tersinkronisasi</strong> ke semua HP pengguna untuk pencatatan manual, filter tabel, dan ekstraksi AI.
+                    Setiap kategori yang ditambahkan di sini akan <strong>langsung aktif</strong> untuk pencatatan manual, filter tabel, dan ekstraksi kalimat.
                   </p>
                 </div>
               </div>
@@ -665,8 +633,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                     isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'
                   }`}
                 >
-                  <Mail className={`w-4 h-4 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
-                  <span>Kirim Tautan Reset Kata Sandi ke Email Pengguna</span>
+                  <KeyRound className={`w-4 h-4 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
+                  <span>Atur Ulang Kata Sandi Akun Pengguna</span>
                 </div>
 
                 {resetSuccess && (
@@ -682,7 +650,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                   </div>
                 )}
 
-                <form onSubmit={handleAdminSendResetEmail} className="space-y-4">
+                <form onSubmit={handleAdminResetUserPassword} className="space-y-4">
                   <div className="space-y-1.5">
                     <label className={`text-xs font-semibold ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
                       Pilih Akun Pengguna
@@ -707,19 +675,21 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                       >
                         -- Pilih Akun Pengguna --
                       </option>
-                      {accounts.map((acc) => (
-                        <option
-                          key={acc.id}
-                          value={acc.id}
-                          className={isDark ? 'bg-[#12241D] text-[#ECFDF5]' : 'bg-white text-[#1E1926]'}
-                        >
-                          {acc.name} (@{acc.username || '-'}) · {acc.email}
-                        </option>
-                      ))}
+                      {accounts
+                        .filter((acc) => acc.role !== 'admin')
+                        .map((acc) => (
+                          <option
+                            key={acc.id}
+                            value={acc.id}
+                            className={isDark ? 'bg-[#12241D] text-[#ECFDF5]' : 'bg-white text-[#1E1926]'}
+                          >
+                            {acc.name} (@{acc.username || '-'}) · {acc.email}
+                          </option>
+                        ))}
                     </select>
                   </div>
 
-                  {isSelectedServerAccount && selectedAccount?.role !== 'admin' && (
+                  {selectedAccount && selectedAccount.role !== 'admin' && (
                     <div className="space-y-1.5">
                       <label className={`text-xs font-semibold ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
                         Kata Sandi Baru untuk Akun Ini
@@ -752,16 +722,10 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                     >
                       {isSubmitting ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : isSelectedServerAccount ? (
-                        <KeyRound className="w-3.5 h-3.5" />
                       ) : (
-                        <Mail className="w-3.5 h-3.5" />
+                        <KeyRound className="w-3.5 h-3.5" />
                       )}
-                      <span>
-                        {isSelectedServerAccount
-                          ? 'Simpan Kata Sandi Baru'
-                          : 'Kirim Email Reset Password'}
-                      </span>
+                      <span>Simpan Kata Sandi Baru</span>
                     </button>
                   </div>
                 </form>
@@ -772,7 +736,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 <div className={`text-xs font-bold tabular-nums ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
                   <span className="flex items-center gap-1.5">
                     <Users className={`w-4 h-4 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
-                    Daftar Akun Pengguna Cloud Terdaftar ({accounts.length})
+                    Daftar Akun Pengguna Terdaftar ({accounts.length})
                   </span>
                 </div>
 
@@ -899,10 +863,10 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
 
               <div className="pt-5 space-y-3">
                 <h4 className={`text-xs sm:text-sm font-bold ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
-                  Pulihkan Data ke Cloud (Restore)
+                  Pulihkan Data (Restore)
                 </h4>
                 <p className={`text-xs ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
-                  Unggah file JSON cadangan untuk memulihkan transaksi ke dalam database cloud.
+                  Unggah file JSON cadangan untuk memulihkan transaksi ke dalam penyimpanan aplikasi.
                 </p>
 
                 {restoreError && (

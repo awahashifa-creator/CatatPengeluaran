@@ -4,7 +4,6 @@
  */
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
 import { Navbar } from './components/Navbar';
 import { ExpenseInput } from './components/ExpenseInput';
 import { ExpenseTable } from './components/ExpenseTable';
@@ -29,59 +28,37 @@ import {
   StoredUserAccount,
 } from './types';
 import { getTodayDateString, formatRupiah, formatDateIndonesian } from './utils/formatters';
-import {
-  clearLegacyAuthStorage,
-  getActiveAuthHeader,
-  getCustomSessionUser,
-  isAuthOperationInProgress,
-  isCustomSessionActive,
-  logoutCloud,
-  resolveCloudSessionUser,
-} from './utils/auth';
+import { getLocalSessionUser, logoutLocal } from './utils/auth';
 import { parseExpensesHeuristically } from './utils/heuristicParser';
 import { DEFAULT_CATEGORY_DEFINITIONS } from './utils/categories';
 import {
-  addExpensesBatch,
-  adminDeleteUserAndData,
-  bulkDeleteExpenseDocs,
-  deleteExpenseDoc,
-  restoreDeletedExpenseDoc,
-  restoreExpensesToCloud,
-  subscribeAllUsersForAdmin,
-  subscribeCategories,
-  subscribeUserExpenses,
-  updateExpenseDoc,
-} from './utils/firestoreService';
-import {
-  addServerExpensesBatch,
-  bulkDeleteServerExpenses,
-  deleteServerExpense,
-  deleteServerUser,
-  fetchServerAdminOverview,
-  fetchServerCategories,
-  fetchServerExpenses,
-  restoreServerExpenses,
-  updateServerExpense,
-} from './utils/serverDataService';
+  addLocalExpensesBatch,
+  adminDeleteLocalUserAndData,
+  bulkDeleteLocalExpenses,
+  deleteLocalExpense,
+  getLocalAccountsForAdmin,
+  getLocalCategories,
+  getLocalExpenses,
+  restoreLocalExpenses,
+  updateLocalExpense,
+} from './utils/localDataService';
 import { exportExpensesToPdf } from './utils/pdfExport';
-import { auth } from './lib/firebase';
-import { Table, Code2, CheckCircle2, Loader2 } from 'lucide-react';
+import { Table, Code2, CheckCircle2 } from 'lucide-react';
 
 export default function App() {
-  // Authentication state - Always starts unauthenticated on page load
-  const [authLoading, setAuthLoading] = useState(true);
-  const [currentUser, setCurrentUser] = useState<User | null>(() => getCustomSessionUser());
-  const [authInitialStep, setAuthInitialStep] = useState<'login' | 'setup-username' | 'verify-email'>('login');
-  const [authPendingEmail, setAuthPendingEmail] = useState('');
-  const [authSuggestedUsername, setAuthSuggestedUsername] = useState('');
-  const [authSuggestedName, setAuthSuggestedName] = useState('');
+  // Authentication state loaded synchronously from localStorage
+  const [currentUser, setCurrentUser] = useState<User | null>(() => getLocalSessionUser());
 
-  // Data states (Firestore for Google users, Express Store for custom email+password users)
-  const [firestoreItems, setFirestoreItems] = useState<ExpenseItem[]>([]);
-  const [serverItems, setServerItems] = useState<ExpenseItem[]>([]);
-  const [firestoreAccounts, setFirestoreAccounts] = useState<StoredUserAccount[]>([]);
-  const [serverAccounts, setServerAccounts] = useState<StoredUserAccount[]>([]);
-  const [categories, setCategories] = useState<CategoryDefinition[]>(DEFAULT_CATEGORY_DEFINITIONS);
+  // LocalStorage data states
+  const [items, setItems] = useState<ExpenseItem[]>(() =>
+    currentUser ? getLocalExpenses(currentUser) : []
+  );
+  const [accounts, setAccounts] = useState<StoredUserAccount[]>(() =>
+    currentUser?.role === 'admin' ? getLocalAccountsForAdmin() : []
+  );
+  const [categories, setCategories] = useState<CategoryDefinition[]>(() =>
+    currentUser ? getLocalCategories() : DEFAULT_CATEGORY_DEFINITIONS
+  );
 
   // UI Navigation states
   const [mainView, setMainView] = useState<'expenses' | 'dashboard'>('expenses');
@@ -92,7 +69,7 @@ export default function App() {
     message: string;
   } | null>(null);
 
-  // Theme state: dark / light mode
+  // Theme state: dark (Emerald Green) default / light (Lilac) mode
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       const saved = localStorage.getItem('catat_theme');
@@ -195,141 +172,32 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  // Listen to Firebase Auth state changes (for Google Sign-In sessions)
-  useEffect(() => {
-    clearLegacyAuthStorage();
-
-    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
-      if (isCustomSessionActive()) {
-        setAuthLoading(false);
-        return;
-      }
-
-      if (fbUser && isAuthOperationInProgress()) {
-        return;
-      }
-
-      if (!fbUser) {
-        setCurrentUser(null);
-        setFirestoreItems([]);
-        setServerItems([]);
-        setFirestoreAccounts([]);
-        setServerAccounts([]);
-        setCategories(DEFAULT_CATEGORY_DEFINITIONS);
-        setAuthInitialStep('login');
-        setAuthPendingEmail('');
-        setAuthSuggestedUsername('');
-        setAuthSuggestedName('');
-        setAuthLoading(false);
-        return;
-      }
-
-      try {
-        const res = await resolveCloudSessionUser(fbUser);
-        if (res.success && res.user) {
-          setCurrentUser(res.user);
-          setAuthInitialStep('login');
-        } else if (res.needsEmailVerification) {
-          setCurrentUser(null);
-          setAuthPendingEmail(res.email || fbUser.email || '');
-          setAuthInitialStep('verify-email');
-        } else if (res.needsUsernameSetup) {
-          setCurrentUser(null);
-          setAuthPendingEmail(res.email || fbUser.email || '');
-          setAuthSuggestedUsername(res.suggestedUsername || '');
-          setAuthSuggestedName(res.suggestedName || '');
-          setAuthInitialStep('setup-username');
-        } else {
-          setCurrentUser(null);
-          setAuthInitialStep('login');
-        }
-      } catch (err) {
-        console.error('Auth state resolution error:', err);
-        setCurrentUser(null);
-        setAuthInitialStep('login');
-      } finally {
-        setAuthLoading(false);
-      }
-    });
-
-    return () => unsubscribe();
-  }, []);
-
-  const refreshServerData = useCallback(async (user: User) => {
-    try {
-      if (user.role === 'admin') {
-        const overview = await fetchServerAdminOverview();
-        setServerAccounts(overview.accounts);
-        setServerItems(overview.expenses);
-        if (isCustomSessionActive() && overview.categories.length > 0) {
-          setCategories(overview.categories);
-        }
-      } else if (isCustomSessionActive()) {
-        const [exps, cats] = await Promise.all([fetchServerExpenses(), fetchServerCategories()]);
-        setServerItems(exps);
-        if (cats.length > 0) {
-          setCategories(cats);
-        }
-      }
-    } catch (err) {
-      console.error('Failed to load server data:', err);
-    }
-  }, []);
-
-  // Subscribe to Firestore / fetch Server data once authenticated
-  useEffect(() => {
-    if (!currentUser) {
-      setFirestoreItems([]);
-      setServerItems([]);
-      setFirestoreAccounts([]);
-      setServerAccounts([]);
+  const refreshLocalData = useCallback((user: User | null) => {
+    if (!user) {
+      setItems([]);
+      setAccounts([]);
+      setCategories(DEFAULT_CATEGORY_DEFINITIONS);
       return;
     }
+    setItems(getLocalExpenses(user));
+    setCategories(getLocalCategories());
+    setAccounts(user.role === 'admin' ? getLocalAccountsForAdmin() : []);
+  }, []);
 
-    if (isCustomSessionActive()) {
-      setFirestoreItems([]);
-      setFirestoreAccounts([]);
-      refreshServerData(currentUser);
-      return;
-    }
+  useEffect(() => {
+    refreshLocalData(currentUser);
+  }, [currentUser, refreshLocalData]);
 
-    const isAdmin = currentUser.role === 'admin';
-    const unsubExpenses = subscribeUserExpenses(currentUser.id, isAdmin, setFirestoreItems);
-    const unsubCategories = subscribeCategories(setCategories);
-    const unsubUsers = isAdmin ? subscribeAllUsersForAdmin(setFirestoreAccounts) : undefined;
-
-    return () => {
-      unsubExpenses();
-      unsubCategories();
-      if (unsubUsers) unsubUsers();
+  // Keep tabs in sync when localStorage updates from another tab
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const latestSession = getLocalSessionUser();
+      setCurrentUser(latestSession);
+      refreshLocalData(latestSession);
     };
-  }, [currentUser, refreshServerData]);
-
-  // Unified items and accounts views
-  const items = useMemo(() => {
-    if (!currentUser) return [];
-    if (isCustomSessionActive()) return serverItems;
-    if (currentUser.role === 'admin') {
-      const seen = new Set(firestoreItems.map((i) => i.id));
-      const merged = [...firestoreItems];
-      serverItems.forEach((s) => {
-        if (!seen.has(s.id)) merged.push(s);
-      });
-      return merged.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    }
-    return firestoreItems;
-  }, [currentUser, firestoreItems, serverItems]);
-
-  const accounts = useMemo(() => {
-    if (!currentUser || currentUser.role !== 'admin') return [];
-    if (isCustomSessionActive()) return serverAccounts;
-    const seen = new Set(firestoreAccounts.map((a) => a.id));
-    const merged = [...firestoreAccounts];
-    serverAccounts.forEach((s) => {
-      if (!seen.has(s.id)) merged.push(s);
-    });
-    return merged;
-  }, [currentUser, firestoreAccounts, serverAccounts]);
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, [refreshLocalData]);
 
   // Separate and isolate expenses per user
   const currentUserExpenses = useMemo(() => {
@@ -350,8 +218,8 @@ export default function App() {
   // Auth handlers
   const handleLoginSuccess = (user: User) => {
     setCurrentUser(user);
-    setAuthInitialStep('login');
     setMainView('expenses');
+    refreshLocalData(user);
     showToast(
       'success',
       `Selamat datang, ${user.name}! Anda masuk sebagai peran ${user.role.toUpperCase()}.`,
@@ -359,22 +227,19 @@ export default function App() {
     );
   };
 
-  const handleLogout = async () => {
-    await logoutCloud();
+  const handleLogout = () => {
+    logoutLocal();
     setCurrentUser(null);
-    setFirestoreItems([]);
-    setServerItems([]);
-    setFirestoreAccounts([]);
-    setServerAccounts([]);
+    setItems([]);
+    setAccounts([]);
     setIsAdminPanelOpen(false);
     setIsUserBackupModalOpen(false);
     setIsUserResetModalOpen(false);
     setMainView('expenses');
-    setAuthInitialStep('login');
     showToast('info', 'Anda telah keluar dari akun.', 'Sampai Jumpa');
   };
 
-  // Extract casual text using server endpoint and save to active store
+  // Extract casual text (uses /api/extract-expenses if available, otherwise local heuristic parser)
   const handleExtract = async (text: string, date: string): Promise<boolean> => {
     if (!currentUser) return false;
     setIsLoading(true);
@@ -385,12 +250,10 @@ export default function App() {
       let data: any = null;
 
       try {
-        const authHeaders = await getActiveAuthHeader();
         const res = await fetch('/api/extract-expenses', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...authHeaders,
           },
           body: JSON.stringify({
             text,
@@ -400,8 +263,11 @@ export default function App() {
         });
 
         const contentType = res.headers.get('content-type') || '';
-        if (contentType.includes('application/json')) {
-          data = await res.json();
+        if (res.ok && contentType.includes('application/json')) {
+          const json = await res.json();
+          if (json?.success && Array.isArray(json.items) && json.items.length > 0) {
+            data = json;
+          }
         }
       } catch {
         data = null;
@@ -435,13 +301,8 @@ export default function App() {
         rawInputSnippet: text,
       }));
 
-      let newItems: ExpenseItem[] = [];
-      if (isCustomSessionActive()) {
-        newItems = await addServerExpensesBatch(rawItems);
-        setServerItems((prev) => [...newItems, ...prev]);
-      } else {
-        newItems = await addExpensesBatch(rawItems, currentUser);
-      }
+      const newItems = addLocalExpensesBatch(rawItems, currentUser);
+      refreshLocalData(currentUser);
 
       const msg = `Berhasil mengekstrak ${newItems.length} item pengeluaran!`;
       setStatusMessage({
@@ -529,12 +390,12 @@ export default function App() {
       console.error('Extraction error:', err);
       const errMsg =
         err?.message ||
-        'Gagal menyimpan atau menghubungi server ekstraksi. Silakan periksa koneksi Anda dan coba lagi.';
+        'Gagal memproses pengeluaran. Silakan periksa input Anda dan coba lagi.';
       setStatusMessage({
         type: 'error',
         message: errMsg,
       });
-      showToast('error', errMsg, 'Koneksi Terganggu');
+      showToast('error', errMsg, 'Ekstraksi Gagal');
       return false;
     } finally {
       setIsLoading(false);
@@ -559,14 +420,10 @@ export default function App() {
           <span className="font-mono font-bold text-rose-400">{formatRupiah(item.jumlah)}</span>
         </div>
       ),
-      onConfirm: async () => {
+      onConfirm: () => {
         const deletedItem = item;
-        if (isCustomSessionActive()) {
-          await deleteServerExpense(item.id);
-          setServerItems((prev) => prev.filter((i) => i.id !== item.id));
-        } else {
-          await deleteExpenseDoc(item.id);
-        }
+        deleteLocalExpense(item.id, currentUser);
+        refreshLocalData(currentUser);
         showToast(
           'success',
           `Pengeluaran "${item.keterangan}" (${formatRupiah(item.jumlah)}) telah dihapus.`,
@@ -574,13 +431,9 @@ export default function App() {
           'delete',
           {
             label: 'Urungkan Hapus',
-            onClick: async () => {
-              if (isCustomSessionActive()) {
-                const restored = await restoreServerExpenses([deletedItem]);
-                setServerItems((prev) => [...restored, ...prev]);
-              } else {
-                await restoreDeletedExpenseDoc(deletedItem, currentUser);
-              }
+            onClick: () => {
+              restoreLocalExpenses([deletedItem], currentUser);
+              refreshLocalData(currentUser);
               showToast(
                 'info',
                 `Catatan "${deletedItem.keterangan}" telah dipulihkan kembali.`,
@@ -628,15 +481,11 @@ export default function App() {
           </div>
         </div>
       ),
-      onConfirm: async () => {
+      onConfirm: () => {
         const idSet = new Set(selectedIds);
         const backupDeleted = items.filter((i) => idSet.has(i.id));
-        if (isCustomSessionActive()) {
-          await bulkDeleteServerExpenses(selectedIds);
-          setServerItems((prev) => prev.filter((i) => !idSet.has(i.id)));
-        } else {
-          await bulkDeleteExpenseDocs(selectedIds);
-        }
+        bulkDeleteLocalExpenses(selectedIds, currentUser);
+        refreshLocalData(currentUser);
         showToast(
           'success',
           `Berhasil menghapus ${selectedIds.length} catatan pengeluaran terpilih (${formatRupiah(totalNominal)}).`,
@@ -644,13 +493,9 @@ export default function App() {
           'delete',
           {
             label: 'Urungkan Hapus Semua',
-            onClick: async () => {
-              if (isCustomSessionActive()) {
-                const restored = await restoreServerExpenses(backupDeleted);
-                setServerItems((prev) => [...restored, ...prev]);
-              } else {
-                await restoreExpensesToCloud(backupDeleted, currentUser);
-              }
+            onClick: () => {
+              restoreLocalExpenses(backupDeleted, currentUser);
+              refreshLocalData(currentUser);
               showToast(
                 'info',
                 `${backupDeleted.length} transaksi telah dipulihkan kembali.`,
@@ -665,13 +510,10 @@ export default function App() {
   };
 
   // Quick edit date directly from table row
-  const handleQuickUpdateDate = async (id: string, newDate: string) => {
-    if (isCustomSessionActive()) {
-      const updated = await updateServerExpense(id, { tanggal: newDate });
-      setServerItems((prev) => prev.map((it) => (it.id === id ? updated : it)));
-    } else {
-      await updateExpenseDoc(id, { tanggal: newDate });
-    }
+  const handleQuickUpdateDate = (id: string, newDate: string) => {
+    if (!currentUser) return;
+    updateLocalExpense(id, { tanggal: newDate }, currentUser);
+    refreshLocalData(currentUser);
     showToast('info', 'Tanggal pengeluaran berhasil diperbarui.', 'Tanggal Diubah');
   };
 
@@ -685,25 +527,20 @@ export default function App() {
     setIsEditModalOpen(true);
   };
 
-  const handleSaveEdit = async (data: Partial<ExpenseItem> & { id?: string }) => {
+  const handleSaveEdit = (data: Partial<ExpenseItem> & { id?: string }) => {
     if (!currentUser) return;
     if (data.id) {
-      if (isCustomSessionActive()) {
-        const updated = await updateServerExpense(data.id, {
+      updateLocalExpense(
+        data.id,
+        {
           tanggal: data.tanggal,
           kategori: data.kategori,
           keterangan: data.keterangan,
           jumlah: data.jumlah,
-        });
-        setServerItems((prev) => prev.map((it) => (it.id === data.id ? updated : it)));
-      } else {
-        await updateExpenseDoc(data.id, {
-          tanggal: data.tanggal,
-          kategori: data.kategori,
-          keterangan: data.keterangan,
-          jumlah: data.jumlah,
-        });
-      }
+        },
+        currentUser
+      );
+      refreshLocalData(currentUser);
       showToast('success', 'Perubahan catatan pengeluaran berhasil disimpan.', 'Data Diperbarui');
     } else {
       const cleanNominal = data.jumlah || 0;
@@ -781,24 +618,20 @@ export default function App() {
             </div>
           </div>
         ),
-        onConfirm: async () => {
-          const payload = [
-            {
-              tanggal: cleanDate,
-              kategori: cleanKat,
-              keterangan: cleanKet,
-              jumlah: cleanNominal,
-            },
-          ];
-          let created: ExpenseItem | undefined;
-          if (isCustomSessionActive()) {
-            const added = await addServerExpensesBatch(payload);
-            setServerItems((prev) => [...added, ...prev]);
-            created = added[0];
-          } else {
-            const added = await addExpensesBatch(payload, currentUser);
-            created = added[0];
-          }
+        onConfirm: () => {
+          const added = addLocalExpensesBatch(
+            [
+              {
+                tanggal: cleanDate,
+                kategori: cleanKat,
+                keterangan: cleanKet,
+                jumlah: cleanNominal,
+              },
+            ],
+            currentUser
+          );
+          refreshLocalData(currentUser);
+          const created = added[0];
           if (created) {
             showToast(
               'success',
@@ -834,16 +667,11 @@ export default function App() {
       confirmLabel: 'Ya, Kosongkan Data',
       cancelLabel: 'Batal',
       type: 'danger',
-      onConfirm: async () => {
+      onConfirm: () => {
         const backupTarget = [...targetExpenses];
         const targetIds = targetExpenses.map((t) => t.id);
-        if (isCustomSessionActive()) {
-          await bulkDeleteServerExpenses(targetIds);
-          const idSet = new Set(targetIds);
-          setServerItems((prev) => prev.filter((it) => !idSet.has(it.id)));
-        } else {
-          await bulkDeleteExpenseDocs(targetIds);
-        }
+        bulkDeleteLocalExpenses(targetIds, currentUser);
+        refreshLocalData(currentUser);
         showToast(
           'warning',
           `Riwayat pengeluaran (${backupTarget.length} catatan) telah dikosongkan.`,
@@ -851,13 +679,9 @@ export default function App() {
           'delete',
           {
             label: 'Urungkan Pengosongan',
-            onClick: async () => {
-              if (isCustomSessionActive()) {
-                const restored = await restoreServerExpenses(backupTarget);
-                setServerItems((prev) => [...restored, ...prev]);
-              } else {
-                await restoreExpensesToCloud(backupTarget, currentUser);
-              }
+            onClick: () => {
+              restoreLocalExpenses(backupTarget, currentUser);
+              refreshLocalData(currentUser);
               showToast(
                 'info',
                 `${backupTarget.length} catatan pengeluaran telah dipulihkan.`,
@@ -937,14 +761,10 @@ export default function App() {
     }
   };
 
-  const handleRestoreData = async (newExpenses: ExpenseItem[]) => {
+  const handleRestoreData = (newExpenses: ExpenseItem[]) => {
     if (!currentUser) return;
-    if (isCustomSessionActive()) {
-      const restored = await restoreServerExpenses(newExpenses);
-      setServerItems((prev) => [...restored, ...prev]);
-    } else {
-      await restoreExpensesToCloud(newExpenses, currentUser);
-    }
+    restoreLocalExpenses(newExpenses, currentUser);
+    refreshLocalData(currentUser);
   };
 
   const handleDeleteUserRequest = (target: {
@@ -992,18 +812,11 @@ export default function App() {
           </div>
         </div>
       ),
-      onConfirm: async () => {
+      onConfirm: () => {
         try {
-          let deletedTx = target.txCount;
-          if (target.id.startsWith('srv-') || isCustomSessionActive()) {
-            const res = await deleteServerUser(target.id);
-            setServerAccounts(res.accounts);
-            setServerItems(res.expenses);
-            deletedTx = res.deletedExpensesCount;
-          } else {
-            const res = await adminDeleteUserAndData(target.id, target.username);
-            deletedTx = res.deletedExpensesCount;
-          }
+          const res = adminDeleteLocalUserAndData(target.id, currentUser.id);
+          setAccounts(res.accounts);
+          setItems(res.expenses);
 
           if (adminTargetUserId === target.id) {
             setAdminTargetUserId(undefined);
@@ -1011,7 +824,7 @@ export default function App() {
 
           showToast(
             'success',
-            `Akun "${target.name}" dan ${deletedTx} data pengeluarannya berhasil dihapus.`,
+            `Akun "${target.name}" dan ${res.deletedExpensesCount} data pengeluarannya berhasil dihapus.`,
             'Pengguna Dihapus',
             'delete'
           );
@@ -1026,37 +839,12 @@ export default function App() {
     });
   };
 
-  if (authLoading) {
-    return (
-      <div
-        className={`min-h-screen flex items-center justify-center transition-colors duration-300 ${
-          theme === 'dark' ? 'bg-[#091712] text-[#ECFDF5]' : 'bg-[#F5F2FA] text-[#1E1926]'
-        }`}
-      >
-        <div className="flex flex-col items-center gap-3">
-          <Loader2
-            className={`w-8 h-8 animate-spin ${
-              theme === 'dark' ? 'text-[#10B981]' : 'text-[#7C3AED]'
-            }`}
-          />
-          <p className={`text-xs font-medium ${theme === 'dark' ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
-            Memuat aplikasi CatatPengeluaran...
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  // If user is not logged in, always show AuthScreen (Login / Register / Forgot Password)
+  // If user is not logged in, always show AuthScreen (Login / Register / Admin / Forgot Password)
   if (!currentUser) {
     return (
       <>
         <AuthScreen
           onLoginSuccess={handleLoginSuccess}
-          initialStep={authInitialStep}
-          pendingEmail={authPendingEmail}
-          suggestedUsername={authSuggestedUsername}
-          suggestedName={authSuggestedName}
           theme={theme}
           onToggleTheme={handleToggleTheme}
         />
@@ -1245,11 +1033,7 @@ export default function App() {
           targetUserId={adminTargetUserId}
           onRestoreData={handleRestoreData}
           onShowToast={showToast}
-          onCategoriesUpdated={() => {
-            if (isCustomSessionActive()) {
-              refreshServerData(currentUser);
-            }
-          }}
+          onCategoriesUpdated={() => refreshLocalData(currentUser)}
           onDeleteUser={handleDeleteUserRequest}
           theme={theme}
         />
@@ -1318,7 +1102,7 @@ export default function App() {
               ({currentUser.role.toUpperCase()})
             </span>
             <span>·</span>
-            <span>Tersinkronisasi otomatis</span>
+            <span>Tersimpan di perangkat</span>
           </div>
         </div>
       </footer>

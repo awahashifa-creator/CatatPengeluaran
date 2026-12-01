@@ -94,5 +94,16 @@ export const CATEGORY_COLOR_PRESETS: {
 ];
 
 export function getStoredCategories(): CategoryDefinition[] {
+  try {
+    const raw = localStorage.getItem('catat_pengeluaran_categories_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.filter((c) => c && c.isActive !== false);
+      }
+    }
+  } catch {
+    // Fallback to default categories
+  }
   return DEFAULT_CATEGORY_DEFINITIONS;
 }

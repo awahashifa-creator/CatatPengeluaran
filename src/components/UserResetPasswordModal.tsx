@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Lock, KeyRound, AlertCircle, X, Loader2 } from 'lucide-react';
 import { User } from '../types';
-import { changeOwnPassword } from '../utils/auth';
+import { changeOwnPasswordLocal } from '../utils/auth';
 
 interface UserResetPasswordModalProps {
   isOpen: boolean;
@@ -48,7 +48,7 @@ export const UserResetPasswordModal: React.FC<UserResetPasswordModalProps> = ({
 
     setIsSubmitting(true);
     try {
-      const res = await changeOwnPassword(currentPassword, newPassword);
+      const res = await changeOwnPasswordLocal(currentUser.id, currentPassword, newPassword);
       if (!res.success) {
         setErrorMsg(res.error || 'Gagal memperbarui kata sandi.');
         return;
@@ -56,7 +56,7 @@ export const UserResetPasswordModal: React.FC<UserResetPasswordModalProps> = ({
 
       onShowToast(
         'success',
-        'Kata sandi akun Anda berhasil diperbarui dan langsung berlaku di semua perangkat.',
+        'Kata sandi akun Anda berhasil diperbarui di perangkat ini.',
         'Kata Sandi Diperbarui'
       );
       setCurrentPassword('');
