@@ -1,0 +1,205 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSignedInVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedInVerified() && request.auth.token.email == 'awahashifa@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedInVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints (Anti-Update-Gap)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['id', 'name', 'username', 'email', 'role', 'createdAt', 'updatedAt', 'lastLogin'])
+        && data.keys().hasOnly(['id', 'name', 'username', 'email', 'role', 'createdAt', 'updatedAt', 'lastLogin'])
+        && data.id is string && data.id == userId && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.username is string && data.username.size() >= 3 && data.username.size() <= 30 && data.username.matches('^[a-z0-9_\\-]+$')
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.role is string && (data.role == 'user' || data.role == 'admin')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.lastLogin is timestamp;
+    }
+
+    function isValidUsernameReservation(data, usernameKey) {
+      return data.keys().hasAll(['username', 'userId', 'createdAt'])
+        && data.keys().hasOnly(['username', 'userId', 'createdAt'])
+        && data.username is string && data.username == usernameKey && data.username.size() >= 3 && data.username.size() <= 30 && data.username.matches('^[a-z0-9_\\-]+$')
+        && data.userId is string && isValidId(data.userId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminMember(data, adminId) {
+      return data.keys().hasAll(['userId', 'email', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'email', 'createdAt'])
+        && data.userId is string && data.userId == adminId && isValidId(data.userId)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidExpenseRecord(data, expenseId) {
+      return data.keys().hasAll(['id', 'userId', 'userName', 'tanggal', 'kategori', 'keterangan', 'jumlah', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'userName', 'userUsername', 'tanggal', 'kategori', 'keterangan', 'jumlah', 'rawInputSnippet', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == expenseId && isValidId(data.id)
+        && data.userId is string && isValidId(data.userId)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80
+        && (!('userUsername' in data) || (data.userUsername is string && data.userUsername.size() >= 3 && data.userUsername.size() <= 30 && data.userUsername.matches('^[a-z0-9_\\-]+$')))
+        && data.tanggal is string && data.tanggal.size() == 10 && data.tanggal.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.kategori is string && data.kategori.size() >= 1 && data.kategori.size() <= 60
+        && data.keterangan is string && data.keterangan.size() >= 1 && data.keterangan.size() <= 200
+        && data.jumlah is int && data.jumlah > 0 && data.jumlah <= 1000000000000
+        && (!('rawInputSnippet' in data) || (data.rawInputSnippet is string && data.rawInputSnippet.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExpenseCategory(data, categoryId) {
+      return data.keys().hasAll(['id', 'name', 'isDefault', 'isActive', 'color', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'isDefault', 'isActive', 'color', 'description', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == categoryId && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 30
+        && data.isDefault is bool
+        && data.isActive is bool
+        && data.color is string && data.color.size() >= 1 && data.color.size() <= 20
+        && (!('description' in data) || (data.description is string && data.description.size() <= 200))
+        && (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    // User Profiles (PII strictly isolated to Owner or Admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isSignedInVerified() && isValidId(userId) && isValidUserProfile(incoming(), userId) && (
+        (
+          isOwner(userId) &&
+          incoming().role == 'user' &&
+          incoming().email == request.auth.token.email &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          incoming().lastLogin == request.time &&
+          existsAfter(/databases/$(database)/documents/usernames/$(incoming().username)) &&
+          getAfter(/databases/$(database)/documents/usernames/$(incoming().username)).data.userId == userId
+        ) || isAdmin()
+      );
+      allow update: if isSignedInVerified() && isValidId(userId) && isValidUserProfile(incoming(), userId) && (
+        isAdmin() || (
+          isOwner(userId) &&
+          incoming().id == existing().id &&
+          incoming().email == existing().email &&
+          incoming().role == existing().role &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            // Action: Refresh login timestamp
+            (incoming().diff(existing()).affectedKeys().hasOnly(['lastLogin', 'updatedAt']) &&
+             incoming().lastLogin == request.time &&
+             incoming().updatedAt == request.time) ||
+            // Action: Update display name / username atomically with username reservation
+            (incoming().diff(existing()).affectedKeys().hasOnly(['name', 'username', 'updatedAt']) &&
+             incoming().updatedAt == request.time &&
+             existsAfter(/databases/$(database)/documents/usernames/$(incoming().username)) &&
+             getAfter(/databases/$(database)/documents/usernames/$(incoming().username)).data.userId == userId)
+          )
+        )
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Username Reservations (No PII stored; enables atomic uniqueness checks across all devices)
+    match /usernames/{usernameKey} {
+      allow get: if isValidId(usernameKey) && isSignedInVerified();
+      allow list: if false;
+      allow create: if isSignedInVerified() && isValidId(usernameKey) && isValidUsernameReservation(incoming(), usernameKey)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && !exists(/databases/$(database)/documents/usernames/$(usernameKey))
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username == usernameKey;
+      allow update: if false;
+      allow delete: if isSignedInVerified() && isValidId(usernameKey) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // Admin Membership Registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(adminId) && isAdmin() && isValidAdminMember(incoming(), adminId) && incoming().createdAt == request.time;
+      allow update: if isValidId(adminId) && isAdmin() && isValidAdminMember(incoming(), adminId) && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    // Expense Records (Isolated per owner, monitored by Admin)
+    match /expenses/{expenseId} {
+      allow get: if isSignedInVerified() && isValidId(expenseId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedInVerified() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isSignedInVerified() && isValidId(expenseId) && isValidExpenseRecord(incoming(), expenseId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow update: if isSignedInVerified() && isValidId(expenseId) && isValidExpenseRecord(incoming(), expenseId) && (
+        isAdmin() || (
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['tanggal', 'kategori', 'keterangan', 'jumlah', 'updatedAt'])
+        )
+      );
+      allow delete: if isSignedInVerified() && isValidId(expenseId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // Shared System Categories (Readable by all verified users, writable by Admin only)
+    match /categories/{categoryId} {
+      allow get: if isSignedInVerified() && isValidId(categoryId) && (existing().isActive == true || isAdmin());
+      allow list: if isSignedInVerified() && resource.data.isActive == true;
+      allow create: if isValidId(categoryId) && isAdmin() && isValidExpenseCategory(incoming(), categoryId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(categoryId) && isAdmin() && isValidExpenseCategory(incoming(), categoryId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+  }
+}

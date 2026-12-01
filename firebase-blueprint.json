@@ -1,0 +1,263 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil akun pengguna terverifikasi yang tersinkronisasi lintas perangkat.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID Firebase Auth pemilik akun"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Nama lengkap pengguna"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-z0-9_\\-]+$",
+          "description": "Username unik pengguna"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Alamat email pengguna (PII, hanya dapat dibaca pemilik atau admin)"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"],
+          "description": "Peran pengguna dalam sistem"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan akun (server timestamp)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan profil terakhir (server timestamp)"
+        },
+        "lastLogin": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu login terakhir (server timestamp)"
+        }
+      },
+      "required": ["id", "name", "username", "email", "role", "createdAt", "updatedAt", "lastLogin"]
+    },
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Reservasi username unik tanpa data PII untuk mencegah duplikasi username lintas perangkat.",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-z0-9_\\-]+$",
+          "description": "Username unik huruf kecil"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID pemilik username"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu reservasi dibuat (server timestamp)"
+        }
+      },
+      "required": ["username", "userId", "createdAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Daftar administrator resmi yang memiliki hak kelola kategori dan pemantauan data.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID Administrator"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Email Administrator"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu penunjukan admin (server timestamp)"
+        }
+      },
+      "required": ["userId", "email", "createdAt"]
+    },
+    "ExpenseRecord": {
+      "title": "ExpenseRecord",
+      "description": "Catatan transaksi pengeluaran pengguna yang tersinkronisasi lintas perangkat.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID unik transaksi pengeluaran"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID pemilik transaksi"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Nama tampilan pemilik transaksi"
+        },
+        "userUsername": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-z0-9_\\-]+$",
+          "description": "Username pemilik transaksi"
+        },
+        "tanggal": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Tanggal transaksi YYYY-MM-DD"
+        },
+        "kategori": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Nama kategori pengeluaran"
+        },
+        "keterangan": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Deskripsi item pengeluaran"
+        },
+        "jumlah": {
+          "type": "integer",
+          "description": "Nominal pengeluaran dalam IDR (bilangan bulat positif)"
+        },
+        "rawInputSnippet": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Cuplikan kalimat input asli (opsional)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan catatan (server timestamp)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan catatan (server timestamp)"
+        }
+      },
+      "required": ["id", "userId", "userName", "tanggal", "kategori", "keterangan", "jumlah", "createdAt", "updatedAt"]
+    },
+    "ExpenseCategory": {
+      "title": "ExpenseCategory",
+      "description": "Definisi kategori pengeluaran sistem yang dikelola Admin untuk seluruh pengguna.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID unik kategori"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30,
+          "description": "Nama kategori"
+        },
+        "isDefault": {
+          "type": "boolean",
+          "description": "Penanda kategori bawaan sistem"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Penanda kategori aktif"
+        },
+        "color": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Nama preset warna kategori"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Deskripsi atau kata kunci kategori"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Email admin pembuat kategori"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan kategori (server timestamp)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan kategori (server timestamp)"
+        }
+      },
+      "required": ["id", "name", "isDefault", "isActive", "color", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil pengguna terisolasi (PII hanya dapat diakses oleh pemilik akun atau Administrator)."
+    },
+    "/usernames/{username}": {
+      "schema": { "$ref": "#/entities/UsernameReservation" },
+      "description": "Indeks reservasi username unik tanpa data PII."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Dokumen penanda hak akses Administrator."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseRecord" },
+      "description": "Catatan transaksi pengeluaran milik pengguna dengan isolasi per userId."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/ExpenseCategory" },
+      "description": "Daftar kategori pengeluaran sistem yang dibaca seluruh pengguna dan dikelola Administrator."
+    }
+  }
+}

@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Accessible focus ring matching theme */
+  :focus-visible {
+    outline: 2px solid #7c3aed;
+    outline-offset: 2px;
+  }
+
+  html.dark :focus-visible {
+    outline: 2px solid #34d399;
+    outline-offset: 2px;
+  }
+
+  /* Sleek custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(99, 90, 115, 0.28);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(124, 58, 237, 0.55);
+  }
+  html.dark ::-webkit-scrollbar-thumb {
+    background: rgba(148, 184, 168, 0.25);
+  }
+  html.dark ::-webkit-scrollbar-thumb:hover {
+    background: rgba(16, 185, 129, 0.55);
+  }
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html.light {
+  color-scheme: light;
+}
+
+/* Dual-Theme Main Canvases: Emerald Dark & Lilac Light */
+html.dark body {
+  background-color: #091712;
+  color: #ecfdf5;
+}
+
+html.light body {
+  background-color: #f5f2fa;
+  color: #1e1926;
+}
+
+/* Minimal, Natural Elevation Shadows */
+.fintech-card-light {
+  box-shadow: 0 1px 2px rgba(30, 25, 38, 0.04), 0 4px 12px -2px rgba(30, 25, 38, 0.035);
+}
+
+.fintech-card-dark {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 6px 16px -4px rgba(4, 15, 10, 0.45);
+}
+
+/* Subtle Lilac Ambient Surface in Light Mode */
+.light-ambient-gradient {
+  background:
+    radial-gradient(ellipse 75% 50% at 12% -5%, rgba(124, 58, 237, 0.05), transparent 65%),
+    radial-gradient(ellipse 65% 45% at 88% 8%, rgba(139, 92, 246, 0.04), transparent 60%),
+    linear-gradient(180deg, #f5f2fa 0%, #f1ecf9 100%);
+}

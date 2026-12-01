@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CatatPengeluaran - Pencatat Pengeluaran Santai</title>
+    <meta name="description" content="Aplikasi pencatat pengeluaran pintar dengan input kalimat santai sehari-hari, ekstraksi otomatis ke tabel & format JSON, serta kalkulasi total pengeluaran." />
+    <meta property="og:title" content="CatatPengeluaran - Pencatat Pengeluaran Santai" />
+    <meta property="og:description" content="Aplikasi pencatat pengeluaran pintar dengan input kalimat santai sehari-hari, ekstraksi otomatis ke tabel & format JSON, serta kalkulasi total pengeluaran." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+      // Gracefully silence harmless HMR/WebSocket disconnection warnings in preview environment
+      window.addEventListener('error', function(e) {
+        if (e && e.message && (e.message.includes('WebSocket') || e.message.includes('ws://') || e.message.includes('wss://'))) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      });
+      window.addEventListener('unhandledrejection', function(e) {
+        var reason = e && e.reason ? String(e.reason.message || e.reason) : '';
+        if (reason.includes('WebSocket') || reason.includes('ws://') || reason.includes('wss://')) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      });
+    </script>
+  </head>
+  <body class="min-h-screen antialiased selection:bg-violet-500/20 selection:text-violet-900 dark:selection:bg-emerald-500/30 dark:selection:text-emerald-200 font-sans transition-colors duration-300">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
