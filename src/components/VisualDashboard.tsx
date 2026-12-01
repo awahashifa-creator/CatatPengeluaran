@@ -201,9 +201,8 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
           </div>
         </div>
 
-        {/* Right Asymmetric Metric Cluster (7/12): 2 compact + 1 wide dominant category */}
+        {/* Right Asymmetric Metric Cluster (7/12) */}
         <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* Rata-rata per Transaksi */}
           <div className={`p-4 sm:p-5 rounded-xl border flex flex-col justify-between transition-colors duration-300 ${cardClass}`}>
             <div
               className={`text-[11px] font-bold flex items-center justify-between mb-2 uppercase tracking-wider ${
@@ -227,7 +226,6 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
             </div>
           </div>
 
-          {/* Transaksi Terbesar */}
           <div className={`p-4 sm:p-5 rounded-xl border flex flex-col justify-between transition-colors duration-300 ${cardClass}`}>
             <div
               className={`text-[11px] font-bold flex items-center justify-between mb-2 uppercase tracking-wider ${
@@ -251,7 +249,6 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
             </div>
           </div>
 
-          {/* Wide Dominant Category Highlight (spans 2 cols) */}
           <div className={`sm:col-span-2 p-4 sm:p-5 rounded-xl border flex items-center justify-between gap-4 transition-colors duration-300 ${cardClass}`}>
             <div className="min-w-0 space-y-1">
               <div
@@ -307,42 +304,37 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                   isDark ? 'border-[#234034]' : 'border-[#DFD7EB]'
                 }`}
               >
-                {dailyStats.map((day) => {
-                  return (
+                {dailyStats.map((day) => (
+                  <div
+                    key={day.date}
+                    className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group relative"
+                  >
                     <div
-                      key={day.date}
-                      className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group relative"
+                      className={`opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 px-2.5 py-1 text-[10px] rounded-md font-mono tabular-nums whitespace-nowrap pointer-events-none z-20 border ${
+                        isDark
+                          ? 'bg-[#091712] border-[#234034] text-[#ECFDF5]'
+                          : 'bg-[#1E1926] text-white border-[#1E1926]'
+                      }`}
                     >
-                      {/* Hover Tooltip */}
-                      <div
-                        className={`opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 px-2.5 py-1 text-[10px] rounded-md font-mono tabular-nums whitespace-nowrap pointer-events-none z-20 border ${
-                          isDark
-                            ? 'bg-[#091712] border-[#234034] text-[#ECFDF5]'
-                            : 'bg-[#1E1926] text-white border-[#1E1926]'
-                        }`}
-                      >
-                        {formatDateIndonesian(day.date)}: {formatRupiah(day.total)}
-                      </div>
-
-                      {/* Bar with Emerald / Lilac Accent */}
-                      <div
-                        style={{ height: `${day.heightPercentage}%` }}
-                        className={`w-full max-w-[48px] rounded-t-md transition-colors duration-200 ${
-                          isDark
-                            ? 'bg-[#10B981] hover:bg-[#34D399]'
-                            : 'bg-[#7C3AED] hover:bg-[#8B5CF6]'
-                        }`}
-                      />
-
-                      <span className={`text-[10px] truncate font-mono tabular-nums ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
-                        {day.date.substring(5)}
-                      </span>
+                      {formatDateIndonesian(day.date)}: {formatRupiah(day.total)}
                     </div>
-                  );
-                })}
+
+                    <div
+                      style={{ height: `${day.heightPercentage}%` }}
+                      className={`w-full max-w-[48px] rounded-t-md transition-colors duration-200 ${
+                        isDark
+                          ? 'bg-[#10B981] hover:bg-[#34D399]'
+                          : 'bg-[#7C3AED] hover:bg-[#8B5CF6]'
+                      }`}
+                    />
+
+                    <span className={`text-[10px] truncate font-mono tabular-nums ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
+                      {day.date.substring(5)}
+                    </span>
+                  </div>
+                ))}
               </div>
 
-              {/* Chart Legend */}
               <div className={`flex items-center justify-between text-[11px] px-1 ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
                 <span className="flex items-center gap-1.5">
                   <span className={`w-2.5 h-2.5 rounded-xs ${isDark ? 'bg-[#10B981]' : 'bg-[#7C3AED]'}`} />
@@ -364,19 +356,19 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
               </h4>
             </div>
             <span
-              className={`text-[10px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wider border ${
+              className={`text-[11px] font-bold uppercase tracking-wider ${
                 budgetUsagePercent >= 100
-                  ? 'bg-rose-500/15 text-rose-500 border-rose-500/30'
+                  ? 'text-rose-500'
                   : budgetUsagePercent >= 75
                   ? isDark
-                    ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                    ? 'text-amber-400'
+                    : 'text-amber-700'
                   : isDark
-                  ? 'bg-[#182E25] text-[#34D399] border-[#234034]'
-                  : 'bg-[#FAF8FD] text-[#7C3AED] border-[#DFD7EB]'
+                  ? 'text-[#34D399]'
+                  : 'text-[#7C3AED]'
               }`}
             >
-              {budgetUsagePercent >= 100 ? 'Melebihi' : budgetUsagePercent >= 75 ? 'Waspada' : 'Aman'}
+              · {budgetUsagePercent >= 100 ? 'Melebihi' : budgetUsagePercent >= 75 ? 'Waspada' : 'Aman'}
             </span>
           </div>
 
@@ -400,15 +392,14 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
               </div>
             </div>
 
-            {/* Gauge bar */}
             <div
-              className={`h-2.5 w-full rounded-md overflow-hidden p-0.5 border ${
-                isDark ? 'bg-[#091712] border-[#234034]' : 'bg-[#FAF8FD] border-[#DFD7EB]'
+              className={`h-2 w-full rounded-full overflow-hidden ${
+                isDark ? 'bg-[#091712]' : 'bg-[#F5F2FA]'
               }`}
             >
               <div
                 style={{ width: `${budgetUsagePercent}%` }}
-                className={`h-full rounded-xs transition-all duration-500 ${
+                className={`h-full rounded-full transition-all duration-500 ${
                   budgetUsagePercent >= 100
                     ? 'bg-rose-500'
                     : budgetUsagePercent >= 75
@@ -420,7 +411,6 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
               />
             </div>
 
-            {/* Quick Adjust Budget */}
             <div className={`pt-3 border-t space-y-2 ${isDark ? 'border-[#234034]' : 'border-[#DFD7EB]'}`}>
               <label className={`text-[11px] flex items-center justify-between font-medium ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
                 <span>Atur Plafon Budget:</span>
@@ -434,7 +424,7 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                     key={amt}
                     type="button"
                     onClick={() => setBudgetLimit(amt)}
-                    className={`flex-1 py-1.5 rounded-md text-[11px] font-bold tabular-nums transition-colors border cursor-pointer ${
+                    className={`flex-1 py-1.5 rounded-md text-[11px] font-bold tabular-nums transition-colors border cursor-pointer whitespace-nowrap shrink-0 ${
                       budgetLimit === amt
                         ? isDark
                           ? 'bg-[#10B981] hover:bg-[#059669] text-[#041F15] border-[#10B981]'
@@ -453,7 +443,7 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
         </div>
       </div>
 
-      {/* Category Distribution Breakdown & Percentage Bars */}
+      {/* Category Distribution Breakdown (Single 1px Bordered Panel, Zero Nested Cards) */}
       <div className={`p-5 sm:p-6 rounded-xl border space-y-4 transition-colors duration-300 ${cardClass}`}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -472,11 +462,10 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
             Belum ada data transaksi untuk menampilkan distribusi.
           </div>
         ) : (
-          <div className="space-y-3.5">
-            {/* Visual Stacked Bar */}
+          <div className="space-y-4">
             <div
-              className={`h-2.5 w-full rounded-md overflow-hidden flex gap-0.5 p-0.5 border ${
-                isDark ? 'bg-[#091712] border-[#234034]' : 'bg-[#FAF8FD] border-[#DFD7EB]'
+              className={`h-2.5 w-full rounded-full overflow-hidden flex gap-0.5 ${
+                isDark ? 'bg-[#091712]' : 'bg-[#F5F2FA]'
               }`}
             >
               {categoryStats.map((item) => {
@@ -485,33 +474,28 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                   <div
                     key={item.kategori}
                     style={{ width: `${Math.max(item.percentage, 2)}%` }}
-                    className={`${details.dot} h-full rounded-xs transition-all`}
+                    className={`${details.dot} h-full transition-all`}
                     title={`${item.kategori}: ${formatRupiah(item.total)} (${item.percentage.toFixed(1)}%)`}
                   />
                 );
               })}
             </div>
 
-            {/* Category breakdown item list with percentage progress bars */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+            {/* Flat Hairline Progress Rows */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 pt-1">
               {categoryStats.map((item) => {
                 const details = CATEGORY_DETAILS[item.kategori] || CATEGORY_DETAILS['Lainnya'];
                 return (
                   <div
                     key={item.kategori}
-                    className={`p-3.5 rounded-lg border space-y-2.5 transition-colors duration-200 ${
-                      isDark
-                        ? 'bg-[#182E25]/60 border-[#234034] hover:border-[#34D399]/50'
-                        : 'bg-[#FAF8FD] border-[#DFD7EB] hover:border-[#8B5CF6]/60'
+                    className={`pb-3 border-b space-y-2 ${
+                      isDark ? 'border-[#234034]/70' : 'border-[#DFD7EB]/80'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <div
-                          className={`w-7 h-7 rounded-md ${details.bg} ${details.border} border flex items-center justify-center shrink-0 ${details.text}`}
-                        >
-                          <CategoryIcon category={item.kategori} className="w-3.5 h-3.5" />
-                        </div>
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${details.dot}`} />
+                        <CategoryIcon category={item.kategori} className={`w-3.5 h-3.5 shrink-0 ${details.text}`} />
                         <span className={`text-xs font-bold truncate ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
                           {item.kategori}
                         </span>
@@ -521,16 +505,15 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                       </span>
                     </div>
 
-                    {/* Progress track */}
                     <div className="space-y-1">
                       <div
-                        className={`h-1.5 w-full rounded-xs overflow-hidden ${
-                          isDark ? 'bg-[#091712]' : 'bg-[#DFD7EB]/70'
+                        className={`h-1.5 w-full rounded-full overflow-hidden ${
+                          isDark ? 'bg-[#091712]' : 'bg-[#F5F2FA]'
                         }`}
                       >
                         <div
                           style={{ width: `${item.percentage}%` }}
-                          className={`h-full ${details.dot} rounded-xs`}
+                          className={`h-full ${details.dot} rounded-full`}
                         />
                       </div>
                       <div className={`flex justify-between text-[10px] font-mono tabular-nums ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>

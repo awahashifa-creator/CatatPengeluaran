@@ -11,7 +11,6 @@ import {
   CheckSquare,
   Square,
   Users,
-  ShieldCheck,
   Eye,
 } from 'lucide-react';
 import { ExpenseItem, StoredUserAccount } from '../types';
@@ -181,46 +180,35 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Admin Inspection Banner */}
+    <div
+      className={`border rounded-xl overflow-hidden transition-colors duration-300 ${
+        isDark
+          ? 'bg-[#12241D] border-[#234034] text-[#ECFDF5] fintech-card-dark'
+          : 'bg-white border-[#DFD7EB] text-[#1E1926] fintech-card-light'
+      }`}
+    >
+      {/* Optional Admin Read-Only Strip */}
       {isAdmin && (
         <div
-          className={`flex items-center justify-between p-4 rounded-xl border text-xs sm:text-sm font-medium ${
+          className={`px-4 sm:px-5 py-3 border-b flex items-center justify-between gap-3 text-xs ${
             isDark
-              ? 'bg-[#12241D] border-[#234034] text-amber-200'
-              : 'bg-amber-50 border-amber-200 text-amber-900'
+              ? 'bg-[#182E25] border-[#234034] text-amber-200'
+              : 'bg-amber-50/70 border-[#DFD7EB] text-amber-900'
           }`}
         >
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
-              <Eye className="w-4 h-4 text-amber-500" />
-            </div>
-            <div>
-              <span className="font-bold block sm:inline">Mode Monitoring Administrator:</span>{' '}
-              <span className="opacity-85">
-                Melihat seluruh data transaksi pengguna secara transparan (Read-Only).
-              </span>
-            </div>
+          <div className="flex items-center gap-2 min-w-0">
+            <Eye className="w-4 h-4 text-amber-500 shrink-0" />
+            <span className="truncate">
+              <strong className="font-bold">Mode Monitoring Administrator:</strong> Melihat seluruh data transaksi pengguna secara transparan (Lihat Saja).
+            </span>
           </div>
-          <span
-            className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold font-mono shrink-0 border ${
-              isDark
-                ? 'bg-amber-500/10 text-amber-400 border-amber-500/25'
-                : 'bg-amber-100 text-amber-900 border-amber-300'
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Lihat Saja</span>
-          </span>
         </div>
       )}
 
-      {/* Filter and Search Bar */}
+      {/* Unified Top Toolbar Strip */}
       <div
-        className={`flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-xl border transition-colors duration-300 ${
-          isDark
-            ? 'bg-[#12241D] border-[#234034] text-[#ECFDF5] fintech-card-dark'
-            : 'bg-white border-[#DFD7EB] text-[#1E1926] fintech-card-light'
+        className={`flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 border-b transition-colors duration-300 ${
+          isDark ? 'border-[#234034]' : 'border-[#DFD7EB]'
         }`}
       >
         {/* Search Input */}
@@ -240,7 +228,7 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
             }
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className={`w-full min-h-[40px] rounded-lg pl-10 pr-14 py-2 text-xs sm:text-sm font-medium transition-colors duration-200 focus:outline-none border ${
+            className={`w-full min-h-[38px] rounded-lg pl-10 pr-14 py-2 text-xs sm:text-sm font-medium transition-colors duration-200 focus:outline-none border ${
               isDark
                 ? 'bg-[#091712] border-[#234034] text-[#ECFDF5] placeholder-[#94B8A8]/55 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20'
                 : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#1E1926] placeholder-[#635A73]/65 focus:bg-white focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15'
@@ -261,10 +249,9 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
 
         {/* Filters and Actions */}
         <div className="flex items-center gap-2 flex-wrap">
-          {/* User Filter (for Admin) */}
           {isAdmin && (
             <div
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border min-h-[40px] transition-colors duration-200 ${
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border min-h-[38px] transition-colors duration-200 ${
                 isDark
                   ? 'bg-[#182E25] border-[#234034] text-[#ECFDF5]'
                   : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#1E1926]'
@@ -293,7 +280,7 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
 
           {/* Category Filter */}
           <div
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border min-h-[40px] transition-colors duration-200 ${
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border min-h-[38px] transition-colors duration-200 ${
               isDark
                 ? 'bg-[#182E25] border-[#234034] text-[#ECFDF5]'
                 : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#1E1926]'
@@ -321,7 +308,7 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
 
           {/* Sort By */}
           <div
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border min-h-[40px] transition-colors duration-200 ${
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border min-h-[38px] transition-colors duration-200 ${
               isDark
                 ? 'bg-[#182E25] border-[#234034] text-[#ECFDF5]'
                 : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#1E1926]'
@@ -357,7 +344,7 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
               id="btn-add-manual-expense"
               type="button"
               onClick={onAddNewManual}
-              className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-colors duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-colors duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
                 isDark
                   ? 'bg-[#10B981] hover:bg-[#059669] text-[#041F15]'
                   : 'bg-[#7C3AED] hover:bg-[#6D28D9] text-white'
@@ -370,28 +357,23 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
         </div>
       </div>
 
-      {/* Multi-Delete Floating Action Bar (User Only) */}
+      {/* Contextual Multi-Delete Action Strip (Hairline-Integrated) */}
       {!isAdmin && selectedIds.size > 0 && (
         <div
-          className={`flex items-center justify-between p-3.5 sm:p-4 rounded-xl border text-xs sm:text-sm flex-wrap gap-2 transition-colors duration-200 ${
+          className={`flex items-center justify-between px-4 py-3 border-b text-xs sm:text-sm flex-wrap gap-2 transition-colors duration-200 ${
             isDark
-              ? 'bg-rose-950/70 border-rose-800 text-rose-100'
-              : 'bg-rose-50 border-rose-200 text-rose-900'
+              ? 'bg-rose-950/60 border-[#234034] text-rose-100'
+              : 'bg-rose-50 border-[#DFD7EB] text-rose-900'
           }`}
         >
           <div className="flex items-center gap-2.5">
-            <span
-              className={`font-bold px-2.5 py-0.5 rounded-md border tabular-nums ${
-                isDark
-                  ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
-                  : 'bg-rose-100 text-rose-700 border-rose-200'
-              }`}
-            >
-              {selectedIds.size} Transaksi Terpilih
+            <span className="font-bold tabular-nums">
+              {selectedIds.size} transaksi terpilih
             </span>
+            <span>·</span>
             <span>
               Total:{' '}
-              <strong className={`font-mono text-sm tabular-nums ${isDark ? 'text-rose-200' : 'text-rose-700'}`}>
+              <strong className={`font-mono text-sm tabular-nums ${isDark ? 'text-rose-300' : 'text-rose-700'}`}>
                 {formatRupiah(selectedTotalNominal)}
               </strong>
             </span>
@@ -401,7 +383,7 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
             <button
               type="button"
               onClick={handleClearSelection}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+              className={`min-h-[34px] px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 isDark
                   ? 'text-rose-200 hover:text-white hover:bg-rose-900/60'
                   : 'text-rose-700 hover:text-rose-950 hover:bg-rose-100'
@@ -412,434 +394,419 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
             <button
               type="button"
               onClick={handleTriggerMultiDelete}
-              className="min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg transition-colors active:scale-[0.99] cursor-pointer"
+              className="min-h-[34px] inline-flex items-center gap-1.5 px-3.5 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg transition-colors active:scale-[0.99] cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="w-3.5 h-3.5" />
               <span>Hapus {selectedIds.size} Terpilih</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* Main Table & Mobile Cards Container */}
-      <div
-        className={`border rounded-xl overflow-hidden transition-colors duration-300 ${
-          isDark
-            ? 'bg-[#12241D] border-[#234034] text-[#ECFDF5] fintech-card-dark'
-            : 'bg-white border-[#DFD7EB] text-[#1E1926] fintech-card-light'
-        }`}
-      >
-        {filteredItems.length === 0 ? (
-          <div className="p-8 sm:p-14 text-center">
-            <div
-              className={`w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-4 border ${
-                isDark
-                  ? 'bg-[#182E25] border-[#234034] text-[#34D399]'
-                  : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#7C3AED]'
-              }`}
-            >
-              <FileSpreadsheet className="w-6 h-6" />
-            </div>
-            <h3 className={`text-base font-bold mb-1.5 ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
-              {items.length === 0 ? 'Belum Ada Catatan Pengeluaran' : 'Tidak Ada Data Yang Sesuai'}
-            </h3>
-            <p className={`text-xs sm:text-sm max-w-sm mx-auto leading-relaxed ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
-              {items.length === 0
-                ? isAdmin
-                  ? 'Belum ada pengguna yang mencatat transaksi pengeluaran di sistem.'
-                  : 'Ketik kalimat seperti "beli kopi 25rb, bensin 50rb" di form atas untuk mulai mencatat pengeluaran Anda.'
-                : 'Coba ubah kata kunci pencarian atau sesuaikan pilihan filter kategori.'}
-            </p>
+      {/* Table or Empty State Body */}
+      {filteredItems.length === 0 ? (
+        <div className="p-8 sm:p-14 text-center">
+          <div
+            className={`w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-4 border ${
+              isDark
+                ? 'bg-[#182E25] border-[#234034] text-[#34D399]'
+                : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#7C3AED]'
+            }`}
+          >
+            <FileSpreadsheet className="w-6 h-6" />
           </div>
-        ) : (
-          <>
-            {/* MOBILE-FIRST CARD LIST (Visible on screen < 640px) */}
-            <div className={`block sm:hidden divide-y ${isDark ? 'divide-[#234034]' : 'divide-[#DFD7EB]'}`}>
-              {/* Mobile Select-All Row */}
-              {!isAdmin && (
+          <h3 className={`text-base font-bold mb-1.5 ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
+            {items.length === 0 ? 'Belum Ada Catatan Pengeluaran' : 'Tidak Ada Data Yang Sesuai'}
+          </h3>
+          <p className={`text-xs sm:text-sm max-w-sm mx-auto leading-relaxed ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
+            {items.length === 0
+              ? isAdmin
+                ? 'Belum ada pengguna yang mencatat transaksi pengeluaran di sistem.'
+                : 'Ketik kalimat seperti "beli kopi 25rb, bensin 50rb" di form atas untuk mulai mencatat pengeluaran Anda.'
+              : 'Coba ubah kata kunci pencarian atau sesuaikan pilihan filter kategori.'}
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* MOBILE-FIRST HAIRLINE LIST (< 640px) */}
+          <div className={`block sm:hidden divide-y ${isDark ? 'divide-[#234034]' : 'divide-[#DFD7EB]'}`}>
+            {!isAdmin && (
+              <div
+                className={`p-3.5 flex items-center justify-between text-xs font-semibold ${
+                  isDark ? 'bg-[#182E25] text-[#ECFDF5]' : 'bg-[#FAF8FD] text-[#1E1926]'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={handleToggleSelectAll}
+                  className="flex items-center gap-2 min-h-[38px] py-1 px-2 cursor-pointer"
+                >
+                  {isAllSelected ? (
+                    <CheckSquare className={`w-5 h-5 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
+                  ) : (
+                    <Square className={`w-5 h-5 ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`} />
+                  )}
+                  <span>{isAllSelected ? 'Batalkan Pilih Semua' : 'Pilih Semua Transaksi'}</span>
+                </button>
+                <span className={`text-xs font-mono tabular-nums ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
+                  {filteredItems.length} transaksi
+                </span>
+              </div>
+            )}
+
+            {filteredItems.map((item, index) => {
+              const isSelected = selectedIds.has(item.id);
+              const catStyle = getCategoryStyle(item.kategori);
+
+              return (
                 <div
-                  className={`p-3.5 flex items-center justify-between text-xs font-semibold ${
-                    isDark ? 'bg-[#182E25] text-[#ECFDF5]' : 'bg-[#FAF8FD] text-[#1E1926]'
+                  key={item.id}
+                  className={`p-4 transition-colors space-y-2.5 ${
+                    isSelected
+                      ? isDark
+                        ? 'bg-[#10B981]/15'
+                        : 'bg-[#7C3AED]/10'
+                      : ''
                   }`}
                 >
-                  <button
-                    type="button"
-                    onClick={handleToggleSelectAll}
-                    className="flex items-center gap-2 min-h-[40px] py-1 px-2 cursor-pointer"
-                  >
-                    {isAllSelected ? (
-                      <CheckSquare className={`w-5 h-5 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
-                    ) : (
-                      <Square className={`w-5 h-5 ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`} />
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                      {!isAdmin ? (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleItemSelect(item.id)}
+                          className="p-1 min-w-[36px] min-h-[36px] flex items-center justify-center shrink-0 cursor-pointer"
+                        >
+                          {isSelected ? (
+                            <CheckSquare className={`w-5 h-5 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
+                          ) : (
+                            <Square className={`w-5 h-5 ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`} />
+                          )}
+                        </button>
+                      ) : (
+                        <span className={`font-mono text-xs font-bold tabular-nums shrink-0 pt-0.5 ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
+                          #{index + 1}
+                        </span>
+                      )}
+
+                      <div className="min-w-0">
+                        <h4 className={`font-bold text-sm leading-snug break-words ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
+                          {item.keterangan}
+                        </h4>
+                        {item.rawInputSnippet && (
+                          <p className={`text-[11px] italic truncate max-w-[200px] ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
+                            &ldquo;{item.rawInputSnippet}&rdquo;
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <span className={`font-mono font-extrabold text-base tabular-nums ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
+                        {formatRupiah(item.jumlah)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Unboxed Metadata & Actions Row */}
+                  <div className="flex items-center justify-between flex-wrap gap-2 pt-0.5 text-xs">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${catStyle.text}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${catStyle.dot}`} />
+                        <CategoryIcon category={item.kategori} className="w-3 h-3" />
+                        <span>{item.kategori}</span>
+                      </span>
+                      <span className={isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}>·</span>
+                      <span className={`flex items-center gap-1 text-[11px] font-medium tabular-nums ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
+                        <Calendar className={`w-3 h-3 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
+                        <span>{formatDateIndonesian(item.tanggal)}</span>
+                      </span>
+                    </div>
+
+                    {!isAdmin && (
+                      <div className="flex items-center gap-1 shrink-0 ml-auto">
+                        <button
+                          type="button"
+                          onClick={() => onEditItem(item)}
+                          className={`min-w-[38px] min-h-[38px] flex items-center justify-center p-2 rounded-lg transition-colors cursor-pointer ${
+                            isDark
+                              ? 'text-[#94B8A8] hover:text-[#34D399] hover:bg-[#182E25]'
+                              : 'text-[#635A73] hover:text-[#7C3AED] hover:bg-[#FAF8FD]'
+                          }`}
+                          title="Edit"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteItemRequest(item)}
+                          className={`min-w-[38px] min-h-[38px] flex items-center justify-center p-2 rounded-lg text-rose-500 hover:text-rose-600 transition-colors cursor-pointer ${
+                            isDark ? 'hover:bg-rose-950/40' : 'hover:bg-rose-50'
+                          }`}
+                          title="Hapus"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     )}
-                    <span>{isAllSelected ? 'Batalkan Pilih Semua' : 'Pilih Semua Transaksi'}</span>
-                  </button>
-                  <span className={`text-xs font-mono tabular-nums ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
-                    {filteredItems.length} transaksi
-                  </span>
+                  </div>
                 </div>
-              )}
+              );
+            })}
+          </div>
 
-              {filteredItems.map((item, index) => {
-                const isSelected = selectedIds.has(item.id);
-                const catStyle = getCategoryStyle(item.kategori);
+          {/* DESKTOP TABULAR VIEW (>= 640px) */}
+          <div className="hidden sm:block overflow-x-auto">
+            <table className="w-full text-left text-xs sm:text-sm">
+              <thead
+                className={`border-b text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 ${
+                  isDark
+                    ? 'bg-[#182E25] border-[#234034] text-[#94B8A8]'
+                    : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#635A73]'
+                }`}
+              >
+                <tr>
+                  {!isAdmin ? (
+                    <th scope="col" className="py-3 px-4 w-[48px] text-center">
+                      <button
+                        type="button"
+                        onClick={handleToggleSelectAll}
+                        className="p-1 rounded transition-colors cursor-pointer"
+                        title={isAllSelected ? 'Batalkan pilih semua' : 'Pilih semua'}
+                      >
+                        {isAllSelected ? (
+                          <CheckSquare className={`w-4 h-4 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
+                        ) : (
+                          <Square className={`w-4 h-4 ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`} />
+                        )}
+                      </button>
+                    </th>
+                  ) : (
+                    <th scope="col" className="py-3 px-4 w-[50px] text-center font-mono">
+                      #
+                    </th>
+                  )}
 
-                return (
-                  <div
-                    key={item.id}
-                    className={`p-4 transition-colors space-y-3 ${
-                      isSelected
-                        ? isDark
-                          ? 'bg-[#10B981]/15'
-                          : 'bg-[#7C3AED]/10'
-                        : ''
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-2.5 flex-1 min-w-0">
-                        {!isAdmin ? (
+                  <th scope="col" className="py-3 px-4 w-[160px]">
+                    Tanggal
+                  </th>
+
+                  {isAdmin && (
+                    <th scope="col" className="py-3 px-4 w-[180px]">
+                      Pemilik Data
+                    </th>
+                  )}
+
+                  <th scope="col" className="py-3 px-4 w-[180px]">
+                    Kategori
+                  </th>
+
+                  <th scope="col" className="py-3 px-4">
+                    Keterangan
+                  </th>
+
+                  <th scope="col" className="py-3 px-4 text-right w-[160px]">
+                    Jumlah (IDR)
+                  </th>
+
+                  <th scope="col" className="py-3 px-4 text-center w-[110px]">
+                    {isAdmin ? 'Hak Akses' : 'Aksi'}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className={`divide-y ${isDark ? 'divide-[#234034]' : 'divide-[#DFD7EB]'}`}>
+                {filteredItems.map((item, index) => {
+                  const isSelected = selectedIds.has(item.id);
+                  const isEditingDate = editingDateId === item.id;
+                  const catStyle = getCategoryStyle(item.kategori);
+                  const itemUser = getItemUser(item);
+
+                  return (
+                    <tr
+                      key={item.id}
+                      className={`transition-colors group ${
+                        isSelected
+                          ? isDark
+                            ? 'bg-[#10B981]/15 text-[#ECFDF5]'
+                            : 'bg-[#7C3AED]/10 text-[#1E1926]'
+                          : isDark
+                          ? 'hover:bg-[#182E25]/65'
+                          : 'hover:bg-[#FAF8FD]'
+                      }`}
+                    >
+                      {!isAdmin ? (
+                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => handleToggleItemSelect(item.id)}
-                            className="p-1 min-w-[38px] min-h-[38px] flex items-center justify-center shrink-0 cursor-pointer"
+                            className="p-1 rounded transition-colors cursor-pointer"
                           >
                             {isSelected ? (
-                              <CheckSquare className={`w-5 h-5 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
+                              <CheckSquare className={`w-4 h-4 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
                             ) : (
-                              <Square className={`w-5 h-5 ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`} />
+                              <Square className={`w-4 h-4 ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`} />
                             )}
                           </button>
-                        ) : (
-                          <span className={`font-mono text-xs font-bold tabular-nums shrink-0 pt-0.5 ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
-                            #{index + 1}
-                          </span>
-                        )}
-
-                        <div className="min-w-0">
-                          <h4 className={`font-bold text-sm leading-snug break-words ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
-                            {item.keterangan}
-                          </h4>
-                          {item.rawInputSnippet && (
-                            <p className={`text-[11px] italic truncate max-w-[200px] ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
-                              &ldquo;{item.rawInputSnippet}&rdquo;
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Nominal Amount */}
-                      <div className="text-right shrink-0">
-                        <span className={`font-mono font-extrabold text-base tabular-nums ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
-                          {formatRupiah(item.jumlah)}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Metadata & Actions Row */}
-                    <div className="flex items-center justify-between flex-wrap gap-2 pt-1 text-xs">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${catStyle.bg} ${catStyle.text} ${catStyle.border}`}
-                        >
-                          <CategoryIcon category={item.kategori} className="w-3 h-3" />
-                          <span>{item.kategori}</span>
-                        </span>
-
-                        <span className={`flex items-center gap-1 text-[11px] font-medium tabular-nums ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
-                          <Calendar className={`w-3 h-3 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
-                          <span>{formatDateIndonesian(item.tanggal)}</span>
-                        </span>
-                      </div>
-
-                      {/* Action buttons */}
-                      {!isAdmin && (
-                        <div className="flex items-center gap-1 shrink-0 ml-auto">
-                          <button
-                            type="button"
-                            onClick={() => onEditItem(item)}
-                            className={`min-w-[40px] min-h-[40px] flex items-center justify-center p-2 rounded-lg transition-colors cursor-pointer ${
-                              isDark
-                                ? 'text-[#94B8A8] hover:text-[#34D399] hover:bg-[#182E25]'
-                                : 'text-[#635A73] hover:text-[#7C3AED] hover:bg-[#FAF8FD]'
-                            }`}
-                            title="Edit"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDeleteItemRequest(item)}
-                            className={`min-w-[40px] min-h-[40px] flex items-center justify-center p-2 rounded-lg text-rose-500 hover:text-rose-600 transition-colors cursor-pointer ${
-                              isDark ? 'hover:bg-rose-950/40' : 'hover:bg-rose-50'
-                            }`}
-                            title="Hapus"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
+                        </td>
+                      ) : (
+                        <td className={`py-3.5 px-4 text-center whitespace-nowrap font-mono text-xs font-bold tabular-nums ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
+                          {index + 1}
+                        </td>
                       )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
 
-            {/* DESKTOP TABULAR VIEW (Visible on screen >= 640px) */}
-            <div className="hidden sm:block overflow-x-auto">
-              <table className="w-full text-left text-xs sm:text-sm">
-                <thead
-                  className={`border-b text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 ${
-                    isDark
-                      ? 'bg-[#182E25] border-[#234034] text-[#94B8A8]'
-                      : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#635A73]'
-                  }`}
-                >
-                  <tr>
-                    {/* Checkbox column */}
-                    {!isAdmin ? (
-                      <th scope="col" className="py-3 px-4 w-[48px] text-center">
-                        <button
-                          type="button"
-                          onClick={handleToggleSelectAll}
-                          className="p-1 rounded transition-colors cursor-pointer"
-                          title={isAllSelected ? 'Batalkan pilih semua' : 'Pilih semua'}
-                        >
-                          {isAllSelected ? (
-                            <CheckSquare className={`w-4 h-4 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
-                          ) : (
-                            <Square className={`w-4 h-4 ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`} />
-                          )}
-                        </button>
-                      </th>
-                    ) : (
-                      <th scope="col" className="py-3 px-4 w-[50px] text-center font-mono">
-                        #
-                      </th>
-                    )}
-
-                    <th scope="col" className="py-3 px-4 w-[160px]">
-                      Tanggal
-                    </th>
-
-                    {isAdmin && (
-                      <th scope="col" className="py-3 px-4 w-[180px]">
-                        Pemilik Data
-                      </th>
-                    )}
-
-                    <th scope="col" className="py-3 px-4 w-[175px]">
-                      Kategori
-                    </th>
-
-                    <th scope="col" className="py-3 px-4">
-                      Keterangan
-                    </th>
-
-                    <th scope="col" className="py-3 px-4 text-right w-[160px]">
-                      Jumlah (IDR)
-                    </th>
-
-                    <th scope="col" className="py-3 px-4 text-center w-[110px]">
-                      {isAdmin ? 'Hak Akses' : 'Aksi'}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className={`divide-y ${isDark ? 'divide-[#234034]' : 'divide-[#DFD7EB]'}`}>
-                  {filteredItems.map((item, index) => {
-                    const isSelected = selectedIds.has(item.id);
-                    const isEditingDate = editingDateId === item.id;
-                    const catStyle = getCategoryStyle(item.kategori);
-                    const itemUser = getItemUser(item);
-
-                    return (
-                      <tr
-                        key={item.id}
-                        className={`transition-colors group ${
-                          isSelected
-                            ? isDark
-                              ? 'bg-[#10B981]/15 text-[#ECFDF5]'
-                              : 'bg-[#7C3AED]/10 text-[#1E1926]'
-                            : isDark
-                            ? 'hover:bg-[#182E25]/65'
-                            : 'hover:bg-[#FAF8FD]'
-                        }`}
-                      >
-                        {/* Checkbox */}
-                        {!isAdmin ? (
-                          <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleItemSelect(item.id)}
-                              className="p-1 rounded transition-colors cursor-pointer"
-                            >
-                              {isSelected ? (
-                                <CheckSquare className={`w-4 h-4 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
-                              ) : (
-                                <Square className={`w-4 h-4 ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`} />
-                              )}
-                            </button>
-                          </td>
-                        ) : (
-                          <td className={`py-3.5 px-4 text-center whitespace-nowrap font-mono text-xs font-bold tabular-nums ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
-                            {index + 1}
-                          </td>
-                        )}
-
-                        {/* Tanggal */}
-                        <td className="py-3.5 px-4 whitespace-nowrap font-medium text-xs tabular-nums">
-                          {!isAdmin && isEditingDate ? (
-                            <div className="flex items-center gap-1.5">
-                              <input
-                                type="date"
-                                defaultValue={item.tanggal}
-                                autoFocus
-                                onChange={(e) => {
-                                  if (e.target.value) {
-                                    onQuickUpdateDate(item.id, e.target.value);
-                                    setEditingDateId(null);
-                                  }
-                                }}
-                                onBlur={() => setEditingDateId(null)}
-                                onClick={(e) => {
-                                  try {
-                                    (e.currentTarget as any).showPicker?.();
-                                  } catch {}
-                                }}
-                                style={{ colorScheme: isDark ? 'dark' : 'light' }}
-                                className={`border rounded-md px-2 py-1 text-xs focus:outline-none ${
-                                  isDark
-                                    ? 'bg-[#091712] border-[#234034] text-[#ECFDF5]'
-                                    : 'bg-white border-[#DFD7EB] text-[#1E1926]'
-                                }`}
-                              />
-                            </div>
-                          ) : !isAdmin ? (
-                            <button
-                              type="button"
-                              onClick={() => setEditingDateId(item.id)}
-                              className={`flex items-center gap-1.5 transition-colors text-left group/date cursor-pointer ${
-                                isDark ? 'text-[#ECFDF5] hover:text-[#34D399]' : 'text-[#1E1926] hover:text-[#7C3AED]'
-                              }`}
-                              title="Klik untuk ubah tanggal"
-                            >
-                              <Calendar className={`w-3.5 h-3.5 transition-transform ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
-                              <span>{formatDateIndonesian(item.tanggal)}</span>
-                              <span className={`opacity-0 group-hover/date:opacity-100 text-[10px] font-semibold ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`}>
-                                (ubah)
-                              </span>
-                            </button>
-                          ) : (
-                            <div className="flex items-center gap-1.5">
-                              <Calendar className={`w-3.5 h-3.5 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
-                              <span>{formatDateIndonesian(item.tanggal)}</span>
-                            </div>
-                          )}
-                        </td>
-
-                        {/* User column (Admin only) */}
-                        {isAdmin && (
-                          <td className="py-3.5 px-4 whitespace-nowrap">
-                            <div className="flex items-center gap-2">
-                              <div className={`w-7 h-7 rounded-md border flex items-center justify-center text-xs font-bold shrink-0 ${
+                      {/* Tanggal */}
+                      <td className="py-3.5 px-4 whitespace-nowrap font-medium text-xs tabular-nums">
+                        {!isAdmin && isEditingDate ? (
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="date"
+                              defaultValue={item.tanggal}
+                              autoFocus
+                              onChange={(e) => {
+                                if (e.target.value) {
+                                  onQuickUpdateDate(item.id, e.target.value);
+                                  setEditingDateId(null);
+                                }
+                              }}
+                              onBlur={() => setEditingDateId(null)}
+                              onClick={(e) => {
+                                try {
+                                  (e.currentTarget as any).showPicker?.();
+                                } catch {}
+                              }}
+                              style={{ colorScheme: isDark ? 'dark' : 'light' }}
+                              className={`border rounded-md px-2 py-1 text-xs focus:outline-none ${
                                 isDark
-                                  ? 'bg-[#182E25] border-[#234034] text-[#34D399]'
-                                  : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#7C3AED]'
-                              }`}>
-                                {itemUser.name.charAt(0).toUpperCase()}
+                                  ? 'bg-[#091712] border-[#234034] text-[#ECFDF5]'
+                                  : 'bg-white border-[#DFD7EB] text-[#1E1926]'
+                              }`}
+                            />
+                          </div>
+                        ) : !isAdmin ? (
+                          <button
+                            type="button"
+                            onClick={() => setEditingDateId(item.id)}
+                            className={`flex items-center gap-1.5 transition-colors text-left group/date cursor-pointer ${
+                              isDark ? 'text-[#ECFDF5] hover:text-[#34D399]' : 'text-[#1E1926] hover:text-[#7C3AED]'
+                            }`}
+                            title="Klik untuk ubah tanggal"
+                          >
+                            <Calendar className={`w-3.5 h-3.5 transition-transform ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
+                            <span>{formatDateIndonesian(item.tanggal)}</span>
+                            <span className={`opacity-0 group-hover/date:opacity-100 text-[10px] font-semibold ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`}>
+                              (ubah)
+                            </span>
+                          </button>
+                        ) : (
+                          <div className="flex items-center gap-1.5">
+                            <Calendar className={`w-3.5 h-3.5 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
+                            <span>{formatDateIndonesian(item.tanggal)}</span>
+                          </div>
+                        )}
+                      </td>
+
+                      {/* User column (Admin only) */}
+                      {isAdmin && (
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <div className={`w-7 h-7 rounded-md border flex items-center justify-center text-xs font-bold shrink-0 ${
+                              isDark
+                                ? 'bg-[#182E25] border-[#234034] text-[#34D399]'
+                                : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#7C3AED]'
+                            }`}>
+                              {itemUser.name.charAt(0).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <div className={`font-bold text-xs truncate ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
+                                {itemUser.name}
                               </div>
-                              <div className="min-w-0">
-                                <div className={`font-bold text-xs truncate ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
-                                  {itemUser.name}
-                                </div>
-                                <div className={`text-[10px] truncate ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
-                                  {itemUser.email}
-                                </div>
+                              <div className={`text-[10px] truncate ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
+                                {itemUser.email}
                               </div>
                             </div>
-                          </td>
-                        )}
-
-                        {/* Kategori */}
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border ${catStyle.bg} ${catStyle.text} ${catStyle.border}`}
-                          >
-                            <CategoryIcon
-                              category={item.kategori}
-                              className="w-3.5 h-3.5 shrink-0"
-                            />
-                            <span>{item.kategori}</span>
-                          </span>
-                        </td>
-
-                        {/* Keterangan */}
-                        <td className={`py-3.5 px-4 font-semibold ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
-                          <div className="flex flex-col">
-                            <span>{item.keterangan}</span>
-                            {item.rawInputSnippet && (
-                              <span className={`text-[10px] italic truncate max-w-xs font-normal ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
-                                Dari: &ldquo;{item.rawInputSnippet}&rdquo;
-                              </span>
-                            )}
                           </div>
                         </td>
+                      )}
 
-                        {/* Jumlah */}
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                          <span
-                            className={`font-mono font-extrabold text-sm sm:text-base tabular-nums ${
-                              isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'
-                            }`}
-                          >
-                            {formatRupiah(item.jumlah)}
-                          </span>
-                        </td>
+                      {/* Unboxed Category Label with Color Dot */}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className={`inline-flex items-center gap-2 text-xs font-semibold ${catStyle.text}`}>
+                          <span className={`w-2 h-2 rounded-full shrink-0 ${catStyle.dot}`} />
+                          <CategoryIcon
+                            category={item.kategori}
+                            className="w-3.5 h-3.5 shrink-0"
+                          />
+                          <span>{item.kategori}</span>
+                        </span>
+                      </td>
 
-                        {/* Aksi */}
-                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                          {isAdmin ? (
-                            <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
-                              <Eye className="w-3.5 h-3.5" />
-                              <span>Lihat</span>
+                      {/* Keterangan */}
+                      <td className={`py-3.5 px-4 font-semibold ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
+                        <div className="flex flex-col">
+                          <span>{item.keterangan}</span>
+                          {item.rawInputSnippet && (
+                            <span className={`text-[10px] italic truncate max-w-xs font-normal ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
+                              Dari: &ldquo;{item.rawInputSnippet}&rdquo;
                             </span>
-                          ) : (
-                            <div className="flex items-center justify-center gap-1">
-                              <button
-                                type="button"
-                                id={`btn-edit-expense-${item.id}`}
-                                onClick={() => onEditItem(item)}
-                                className={`min-w-[32px] min-h-[32px] flex items-center justify-center p-1.5 rounded-md transition-colors cursor-pointer ${
-                                  isDark
-                                    ? 'text-[#94B8A8] hover:text-[#34D399] hover:bg-[#182E25]'
-                                    : 'text-[#635A73] hover:text-[#7C3AED] hover:bg-[#F5F2FA]'
-                                }`}
-                                title="Edit pengeluaran"
-                              >
-                                <Edit2 className="w-4 h-4" />
-                              </button>
-                              <button
-                                type="button"
-                                id={`btn-delete-expense-${item.id}`}
-                                onClick={() => onDeleteItemRequest(item)}
-                                className={`min-w-[32px] min-h-[32px] flex items-center justify-center p-1.5 rounded-md text-rose-500 hover:text-rose-600 transition-colors cursor-pointer ${
-                                  isDark ? 'hover:bg-rose-950/40' : 'hover:bg-rose-50'
-                                }`}
-                                title="Hapus pengeluaran"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
                           )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </div>
+                        </div>
+                      </td>
+
+                      {/* Jumlah */}
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <span
+                          className={`font-mono font-extrabold text-sm sm:text-base tabular-nums ${
+                            isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'
+                          }`}
+                        >
+                          {formatRupiah(item.jumlah)}
+                        </span>
+                      </td>
+
+                      {/* Aksi */}
+                      <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                        {isAdmin ? (
+                          <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Lihat</span>
+                          </span>
+                        ) : (
+                          <div className="flex items-center justify-center gap-1">
+                            <button
+                              type="button"
+                              id={`btn-edit-expense-${item.id}`}
+                              onClick={() => onEditItem(item)}
+                              className={`min-w-[32px] min-h-[32px] flex items-center justify-center p-1.5 rounded-md transition-colors cursor-pointer ${
+                                isDark
+                                  ? 'text-[#94B8A8] hover:text-[#34D399] hover:bg-[#182E25]'
+                                  : 'text-[#635A73] hover:text-[#7C3AED] hover:bg-[#F5F2FA]'
+                              }`}
+                              title="Edit pengeluaran"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              id={`btn-delete-expense-${item.id}`}
+                              onClick={() => onDeleteItemRequest(item)}
+                              className={`min-w-[32px] min-h-[32px] flex items-center justify-center p-1.5 rounded-md text-rose-500 hover:text-rose-600 transition-colors cursor-pointer ${
+                                isDark ? 'hover:bg-rose-950/40' : 'hover:bg-rose-50'
+                              }`}
+                              title="Hapus pengeluaran"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
 };

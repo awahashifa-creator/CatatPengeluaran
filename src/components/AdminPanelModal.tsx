@@ -311,7 +311,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040E0A]/75 backdrop-blur-sm animate-in fade-in duration-200">
       <div
         className={`border rounded-xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh] shadow-xl transition-colors duration-300 ${
           isDark
@@ -343,13 +343,11 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
               >
                 Panel Administrator
                 <span
-                  className={`text-[10px] px-2 py-0.5 rounded-md border font-semibold font-mono ${
-                    isDark
-                      ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                  className={`text-xs font-semibold font-mono ${
+                    isDark ? 'text-amber-300' : 'text-amber-700'
                   }`}
                 >
-                  Hak Akses Penuh
+                  · Hak Akses Penuh
                 </span>
               </h3>
               <p className={`text-xs ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
@@ -429,14 +427,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
         <div className="p-6 overflow-y-auto space-y-5 flex-1">
           {/* TAB 1: KELOLA KATEGORI */}
           {activeTab === 'categories' && (
-            <div className="space-y-6">
-              <div
-                className={`p-4 rounded-xl border flex items-start gap-3 ${
-                  isDark
-                    ? 'bg-[#182E25] border-[#234034] text-[#ECFDF5]'
-                    : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#1E1926]'
-                }`}
-              >
+            <div className={`divide-y ${isDark ? 'divide-[#234034]' : 'divide-[#DFD7EB]'}`}>
+              <div className="pb-4 flex items-start gap-3">
                 <Info
                   className={`w-5 h-5 shrink-0 mt-0.5 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`}
                 />
@@ -451,41 +443,39 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
               </div>
 
               {categoryActionMessage && (
-                <div
-                  className={`p-3.5 rounded-lg border text-xs flex items-center justify-between gap-2 animate-in fade-in duration-150 ${
-                    categoryActionMessage.type === 'success'
-                      ? isDark
-                        ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                        : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                      : isDark
-                      ? 'bg-rose-500/15 border-rose-500/30 text-rose-300'
-                      : 'bg-rose-50 border-rose-200 text-rose-700'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    {categoryActionMessage.type === 'success' ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                    ) : (
-                      <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
-                    )}
-                    <span>{categoryActionMessage.text}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setCategoryActionMessage(null)}
-                    className={isDark ? 'text-[#94B8A8] hover:text-[#ECFDF5]' : 'text-[#635A73] hover:text-[#1E1926]'}
+                <div className="py-4">
+                  <div
+                    className={`p-3.5 rounded-lg border text-xs flex items-center justify-between gap-2 animate-in fade-in duration-150 ${
+                      categoryActionMessage.type === 'success'
+                        ? isDark
+                          ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                          : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                        : isDark
+                        ? 'bg-rose-500/15 border-rose-500/30 text-rose-300'
+                        : 'bg-rose-50 border-rose-200 text-rose-700'
+                    }`}
                   >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
+                    <div className="flex items-center gap-2">
+                      {categoryActionMessage.type === 'success' ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                      ) : (
+                        <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+                      )}
+                      <span>{categoryActionMessage.text}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCategoryActionMessage(null)}
+                      className={isDark ? 'text-[#94B8A8] hover:text-[#ECFDF5]' : 'text-[#635A73] hover:text-[#1E1926]'}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               )}
 
               {/* Form Tambah Kategori Baru */}
-              <div
-                className={`p-5 rounded-xl border space-y-4 ${
-                  isDark ? 'bg-[#182E25]/60 border-[#234034]' : 'bg-[#FAF8FD] border-[#DFD7EB]'
-                }`}
-              >
+              <div className="py-5 space-y-4">
                 <div
                   className={`flex items-center gap-2 text-xs sm:text-sm font-bold ${
                     isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'
@@ -575,8 +565,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 </form>
               </div>
 
-              {/* Daftar Kategori Aktif */}
-              <div className="space-y-3">
+              {/* Daftar Kategori Aktif (Hairline List) */}
+              <div className="pt-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className={`text-xs font-bold tabular-nums ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
                     Daftar Seluruh Kategori Aktif ({categories.length})
@@ -593,7 +583,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
                   {categories.map((cat) => {
                     const preset =
                       CATEGORY_COLOR_PRESETS.find((c) => c.id === cat.color) ||
@@ -602,16 +592,14 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                     return (
                       <div
                         key={cat.id}
-                        className={`p-3.5 rounded-lg border flex items-center justify-between gap-3 transition-colors ${
-                          isDark
-                            ? 'bg-[#091712] border-[#234034] hover:border-[#34D399]/45'
-                            : 'bg-[#FAF8FD] border-[#DFD7EB] hover:border-[#8B5CF6]/55'
+                        className={`py-2.5 border-b flex items-center justify-between gap-3 transition-colors ${
+                          isDark ? 'border-[#234034]/75' : 'border-[#DFD7EB]/85'
                         }`}
                       >
                         <div className="flex items-start gap-2.5 min-w-0">
-                          <div className={`w-2.5 h-2.5 rounded-xs mt-1 shrink-0 ${preset.dot}`} />
+                          <div className={`w-2.5 h-2.5 rounded-full mt-1 shrink-0 ${preset.dot}`} />
                           <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
+                            <div className="flex items-center gap-1.5 flex-wrap">
                               <span
                                 className={`text-xs font-bold truncate ${
                                   isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'
@@ -619,27 +607,19 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                               >
                                 {cat.name}
                               </span>
-                              {cat.isDefault ? (
-                                <span
-                                  className={`px-2 py-0.5 rounded-md text-[9px] font-bold border ${
-                                    isDark
-                                      ? 'bg-[#12241D] text-[#94B8A8] border-[#234034]'
-                                      : 'bg-white text-[#635A73] border-[#DFD7EB]'
-                                  }`}
-                                >
-                                  Bawaan Sistem
-                                </span>
-                              ) : (
-                                <span
-                                  className={`px-2 py-0.5 rounded-md text-[9px] font-bold border ${
-                                    isDark
-                                      ? 'bg-[#182E25] text-[#34D399] border-[#234034]'
-                                      : 'bg-white text-[#7C3AED] border-[#DFD7EB]'
-                                  }`}
-                                >
-                                  Kategori Admin
-                                </span>
-                              )}
+                              <span
+                                className={`text-[10px] font-medium ${
+                                  cat.isDefault
+                                    ? isDark
+                                      ? 'text-[#94B8A8]'
+                                      : 'text-[#635A73]'
+                                    : isDark
+                                    ? 'text-[#34D399]'
+                                    : 'text-[#7C3AED]'
+                                }`}
+                              >
+                                · {cat.isDefault ? 'Bawaan Sistem' : 'Kategori Admin'}
+                              </span>
                             </div>
                             {cat.description && (
                               <p
@@ -678,12 +658,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
 
           {/* TAB 2: RESET PASSWORD PENGGUNA */}
           {activeTab === 'reset-password' && (
-            <div className="space-y-5">
-              <div
-                className={`p-5 rounded-xl border space-y-4 ${
-                  isDark ? 'bg-[#182E25]/60 border-[#234034]' : 'bg-[#FAF8FD] border-[#DFD7EB]'
-                }`}
-              >
+            <div className={`divide-y ${isDark ? 'divide-[#234034]' : 'divide-[#DFD7EB]'}`}>
+              <div className="pb-5 space-y-4">
                 <div
                   className={`flex items-center gap-2 text-xs sm:text-sm font-bold ${
                     isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'
@@ -792,7 +768,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
               </div>
 
               {/* Daftar Akun */}
-              <div className="space-y-2">
+              <div className="pt-5 space-y-2.5">
                 <div className={`text-xs font-bold tabular-nums ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
                   <span className="flex items-center gap-1.5">
                     <Users className={`w-4 h-4 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
@@ -801,7 +777,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 </div>
 
                 <div
-                  className={`border rounded-xl overflow-hidden ${
+                  className={`border rounded-lg overflow-hidden ${
                     isDark ? 'bg-[#091712] border-[#234034]' : 'bg-[#FAF8FD] border-[#DFD7EB]'
                   }`}
                 >
@@ -824,17 +800,17 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                               <span className={`text-[11px] font-mono ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`}>@{acc.username}</span>
                             )}
                             <span
-                              className={`text-[9px] px-2 py-0.5 rounded-md font-mono uppercase font-bold border ${
+                              className={`text-[10px] font-mono uppercase font-bold ${
                                 acc.role === 'admin'
                                   ? isDark
-                                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                                    ? 'text-amber-300'
+                                    : 'text-amber-700'
                                   : isDark
-                                  ? 'bg-[#182E25] text-[#34D399] border-[#234034]'
-                                  : 'bg-white text-[#7C3AED] border-[#DFD7EB]'
+                                  ? 'text-[#94B8A8]'
+                                  : 'text-[#635A73]'
                               }`}
                             >
-                              {acc.role}
+                              · {acc.role}
                             </span>
                           </div>
                           <div className={`text-[11px] ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
@@ -895,12 +871,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
 
           {/* TAB 3: BACKUP & RESTORE */}
           {activeTab === 'backup-restore' && (
-            <div className="space-y-5">
-              <div
-                className={`p-5 rounded-xl border space-y-3 ${
-                  isDark ? 'bg-[#182E25]/60 border-[#234034]' : 'bg-[#FAF8FD] border-[#DFD7EB]'
-                }`}
-              >
+            <div className={`divide-y ${isDark ? 'divide-[#234034]' : 'divide-[#DFD7EB]'}`}>
+              <div className="pb-5 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h4 className={`text-xs sm:text-sm font-bold ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
@@ -925,11 +897,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 </div>
               </div>
 
-              <div
-                className={`p-5 rounded-xl border space-y-3 ${
-                  isDark ? 'bg-[#182E25]/60 border-[#234034]' : 'bg-[#FAF8FD] border-[#DFD7EB]'
-                }`}
-              >
+              <div className="pt-5 space-y-3">
                 <h4 className={`text-xs sm:text-sm font-bold ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
                   Pulihkan Data ke Cloud (Restore)
                 </h4>

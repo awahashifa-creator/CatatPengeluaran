@@ -118,7 +118,7 @@ export const UserBackupModal: React.FC<UserBackupModalProps> = ({
     : 'bg-[#7C3AED] hover:bg-[#6D28D9] text-white';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#040E0A]/75 backdrop-blur-sm animate-in fade-in duration-150">
       <div
         className={`border rounded-xl w-full max-w-xl overflow-hidden shadow-xl animate-in zoom-in-95 duration-150 flex flex-col max-h-[90vh] transition-colors duration-300 ${
           isDark
@@ -207,31 +207,33 @@ export const UserBackupModal: React.FC<UserBackupModalProps> = ({
         <div className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
           {/* TAB 1: BACKUP */}
           {activeTab === 'backup' && (
-            <div className="space-y-5">
-              {/* Summary card */}
-              <div
-                className={`p-4 rounded-xl border ${
-                  isDark ? 'bg-[#182E25]/60 border-[#234034]' : 'bg-[#FAF8FD] border-[#DFD7EB]'
-                }`}
-              >
-                <div className={`text-xs font-bold mb-3 flex items-center gap-1.5 ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
+            <div className={`divide-y ${isDark ? 'divide-[#234034]' : 'divide-[#DFD7EB]'}`}>
+              {/* Summary Strip (Hairline Divided) */}
+              <div className="pb-5 space-y-3">
+                <div className={`text-xs font-bold flex items-center gap-1.5 ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
                   <Layers className={`w-4 h-4 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
                   <span>Ringkasan Data yang Akan Dicadangkan</span>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  <div className={`p-3 rounded-lg border ${isDark ? 'bg-[#091712] border-[#234034]' : 'bg-white border-[#DFD7EB]'}`}>
+                <div
+                  className={`grid grid-cols-2 sm:grid-cols-3 border rounded-lg overflow-hidden ${
+                    isDark
+                      ? 'border-[#234034] divide-y sm:divide-y-0 sm:divide-x divide-[#234034] bg-[#091712]/60'
+                      : 'border-[#DFD7EB] divide-y sm:divide-y-0 sm:divide-x divide-[#DFD7EB] bg-[#FAF8FD]'
+                  }`}
+                >
+                  <div className="p-3.5">
                     <div className={`text-[10px] ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>Total Transaksi</div>
                     <div className={`text-base sm:text-lg font-bold font-mono tabular-nums ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
                       {userExpenses.length} <span className="text-xs font-normal">item</span>
                     </div>
                   </div>
-                  <div className={`p-3 rounded-lg border ${isDark ? 'bg-[#091712] border-[#234034]' : 'bg-white border-[#DFD7EB]'}`}>
+                  <div className="p-3.5">
                     <div className={`text-[10px] ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>Total Pengeluaran</div>
                     <div className="text-base sm:text-lg font-bold font-mono tabular-nums text-rose-500">
                       {formatRupiah(totalNominal)}
                     </div>
                   </div>
-                  <div className={`p-3 rounded-lg border col-span-2 sm:col-span-1 ${isDark ? 'bg-[#091712] border-[#234034]' : 'bg-white border-[#DFD7EB]'}`}>
+                  <div className="p-3.5 col-span-2 sm:col-span-1">
                     <div className={`text-[10px] ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>Pemilik Akun</div>
                     <div className={`text-xs font-bold truncate ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
                       {currentUser.name}
@@ -243,14 +245,8 @@ export const UserBackupModal: React.FC<UserBackupModalProps> = ({
                 </div>
               </div>
 
-              {/* Action Banner */}
-              <div
-                className={`p-5 rounded-xl border flex flex-col sm:flex-row items-center justify-between gap-4 ${
-                  isDark
-                    ? 'bg-[#182E25]/60 border-[#234034]'
-                    : 'bg-[#FAF8FD] border-[#DFD7EB]'
-                }`}
-              >
+              {/* Action Row */}
+              <div className="pt-5 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="space-y-1 text-center sm:text-left">
                   <div className={`text-sm font-bold flex items-center justify-center sm:justify-start gap-1.5 ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
                     <FileJson className={`w-4 h-4 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
@@ -272,7 +268,7 @@ export const UserBackupModal: React.FC<UserBackupModalProps> = ({
               </div>
 
               {isSuccess && (
-                <div className="p-3.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-xs flex items-center gap-2 font-medium animate-in fade-in">
+                <div className="mt-4 p-3.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-xs flex items-center gap-2 font-medium animate-in fade-in">
                   <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
                   <span>File backup JSON berhasil digenerate dan diunduh ke komputer Anda.</span>
                 </div>
@@ -290,13 +286,9 @@ export const UserBackupModal: React.FC<UserBackupModalProps> = ({
                 </div>
               )}
 
-              <div
-                className={`p-5 rounded-xl border space-y-4 ${
-                  isDark ? 'bg-[#182E25]/60 border-[#234034]' : 'bg-[#FAF8FD] border-[#DFD7EB]'
-                }`}
-              >
+              <div className={`space-y-4 divide-y ${isDark ? 'divide-[#234034]' : 'divide-[#DFD7EB]'}`}>
                 {/* Option 1: File Upload */}
-                <div className="space-y-2">
+                <div className="space-y-2 pb-4">
                   <label className={`block text-xs font-bold ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
                     Opsi 1: Unggah File Backup JSON (.json)
                   </label>
@@ -316,7 +308,7 @@ export const UserBackupModal: React.FC<UserBackupModalProps> = ({
                 </div>
 
                 {/* Option 2: Paste Raw JSON */}
-                <div className={`border-t pt-4 space-y-2 ${isDark ? 'border-[#234034]' : 'border-[#DFD7EB]'}`}>
+                <div className="pt-4 space-y-2">
                   <label className={`block text-xs font-bold ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
                     Opsi 2: Tempel Teks Format JSON
                   </label>
@@ -328,7 +320,7 @@ export const UserBackupModal: React.FC<UserBackupModalProps> = ({
                     className={`w-full border rounded-lg p-3 text-xs font-mono focus:outline-none transition-colors ${
                       isDark
                         ? 'bg-[#091712] border-[#234034] text-[#ECFDF5] placeholder:text-[#94B8A8]/55 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20'
-                        : 'bg-white border-[#DFD7EB] text-[#1E1926] placeholder:text-[#635A73]/65 focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15'
+                        : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#1E1926] placeholder:text-[#635A73]/65 focus:bg-white focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15'
                     }`}
                   />
                   <div className="flex justify-end pt-1">

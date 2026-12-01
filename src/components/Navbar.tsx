@@ -137,10 +137,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         ) : (
           <div className="flex items-center gap-2">
             <span
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border ${
-                isDark
-                  ? 'bg-[#182E25] border-[#234034] text-amber-300'
-                  : 'bg-amber-50 border-amber-200 text-amber-800'
+              className={`text-xs font-bold flex items-center gap-1.5 ${
+                isDark ? 'text-amber-300' : 'text-amber-700'
               }`}
             >
               <ShieldCheck className="w-4 h-4 text-amber-500" />

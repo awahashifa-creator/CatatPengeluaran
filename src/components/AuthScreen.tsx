@@ -388,13 +388,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               </p>
             </div>
 
-            {/* Tiered Feature Highlights */}
-            <div className="space-y-2.5">
-              <div
-                className={`p-3.5 rounded-lg border flex items-start gap-3 ${
-                  isDark ? 'bg-[#182E25] border-[#234034]' : 'bg-[#FAF8FD] border-[#DFD7EB]'
-                }`}
-              >
+            {/* Hairline-Divided Feature Highlights */}
+            <div
+              className={`border-t divide-y ${
+                isDark ? 'border-[#234034] divide-[#234034]' : 'border-[#DFD7EB] divide-[#DFD7EB]'
+              }`}
+            >
+              <div className="py-3.5 flex items-start gap-3">
                 <Sparkles className={`w-4 h-4 shrink-0 mt-0.5 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
                 <div>
                   <div className={`text-xs font-bold ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
@@ -406,11 +406,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </div>
               </div>
 
-              <div
-                className={`p-3.5 rounded-lg border flex items-start gap-3 ${
-                  isDark ? 'bg-[#182E25] border-[#234034]' : 'bg-[#FAF8FD] border-[#DFD7EB]'
-                }`}
-              >
+              <div className="py-3.5 flex items-start gap-3">
                 <BarChart3 className={`w-4 h-4 shrink-0 mt-0.5 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
                 <div>
                   <div className={`text-xs font-bold ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
@@ -422,11 +418,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </div>
               </div>
 
-              <div
-                className={`p-3.5 rounded-lg border flex items-start gap-3 ${
-                  isDark ? 'bg-[#182E25] border-[#234034]' : 'bg-[#FAF8FD] border-[#DFD7EB]'
-                }`}
-              >
+              <div className="py-3.5 flex items-start gap-3">
                 <FileText className={`w-4 h-4 shrink-0 mt-0.5 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
                 <div>
                   <div className={`text-xs font-bold ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>

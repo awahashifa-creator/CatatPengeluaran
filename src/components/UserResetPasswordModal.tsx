@@ -77,7 +77,7 @@ export const UserResetPasswordModal: React.FC<UserResetPasswordModalProps> = ({
     : 'py-2.5 px-4 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-60 text-white font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040E0A]/75 backdrop-blur-sm animate-in fade-in duration-150">
       <div
         className={`border rounded-xl w-full max-w-md overflow-hidden shadow-xl transition-colors duration-300 ${
           isDark

@@ -87,7 +87,7 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
     : 'w-full border rounded-lg px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none transition-colors bg-[#FAF8FD] border-[#DFD7EB] text-[#1E1926] placeholder:text-[#635A73]/65 focus:bg-white focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040E0A]/75 backdrop-blur-sm animate-in fade-in duration-150">
       <div
         className={`border rounded-xl w-full max-w-md overflow-hidden shadow-xl transition-colors duration-300 ${
           isDark

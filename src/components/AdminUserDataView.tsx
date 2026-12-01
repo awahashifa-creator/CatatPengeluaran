@@ -223,13 +223,11 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
                 Data Pengguna (Mode Administrator)
               </h2>
               <span
-                className={`px-2 py-0.5 rounded-md text-[10px] font-bold border font-mono ${
-                  isDark
-                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                className={`text-xs font-semibold font-mono ${
+                  isDark ? 'text-amber-300' : 'text-amber-700'
                 }`}
               >
-                Hanya Lihat Data
+                · Hanya Lihat Data
               </span>
             </div>
             <p className={`text-xs mt-0.5 ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
@@ -429,13 +427,17 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
 
       {/* Tab 1: DATA TRANSAKSI PENGGUNA */}
       {activeTab === 'transactions' && (
-        <div className="space-y-4">
-          {/* Controls: Search & Dropdowns */}
+        <div
+          className={`border rounded-xl overflow-hidden transition-colors duration-300 ${
+            isDark
+              ? 'bg-[#12241D] border-[#234034] fintech-card-dark'
+              : 'bg-white border-[#DFD7EB] fintech-card-light'
+          }`}
+        >
+          {/* Unified Controls Strip */}
           <div
-            className={`flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 rounded-xl border transition-colors duration-300 ${
-              isDark
-                ? 'bg-[#12241D] border-[#234034] fintech-card-dark'
-                : 'bg-white border-[#DFD7EB] fintech-card-light'
+            className={`flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 border-b transition-colors duration-300 ${
+              isDark ? 'border-[#234034]' : 'border-[#DFD7EB]'
             }`}
           >
             {/* Search Input */}
@@ -447,7 +449,7 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
                 placeholder="Cari nama pengguna, email, keterangan, atau nominal..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className={`w-full min-h-[40px] rounded-lg pl-10 pr-3.5 py-2 text-xs sm:text-sm focus:outline-none border transition-colors ${
+                className={`w-full min-h-[38px] rounded-lg pl-10 pr-3.5 py-2 text-xs sm:text-sm focus:outline-none border transition-colors ${
                   isDark
                     ? 'bg-[#091712] border-[#234034] text-[#ECFDF5] placeholder:text-[#94B8A8]/55 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20'
                     : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#1E1926] placeholder:text-[#635A73]/65 focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15 focus:bg-white'
@@ -458,7 +460,7 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
             {/* Dropdown Filters */}
             <div className="flex items-center gap-2 flex-wrap">
               <div
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs border min-h-[40px] transition-colors ${
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border min-h-[38px] transition-colors ${
                   isDark
                     ? 'bg-[#182E25] border-[#234034] text-[#ECFDF5]'
                     : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#1E1926]'
@@ -485,7 +487,7 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
               </div>
 
               <div
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs border min-h-[40px] transition-colors ${
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border min-h-[38px] transition-colors ${
                   isDark
                     ? 'bg-[#182E25] border-[#234034] text-[#ECFDF5]'
                     : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#1E1926]'
@@ -512,7 +514,7 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
               </div>
 
               <div
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs border min-h-[40px] transition-colors ${
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border min-h-[38px] transition-colors ${
                   isDark
                     ? 'bg-[#182E25] border-[#234034] text-[#ECFDF5]'
                     : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#1E1926]'
@@ -544,14 +546,7 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
             </div>
           </div>
 
-          {/* Table Container */}
-          <div
-            className={`border rounded-xl overflow-hidden transition-colors duration-300 ${
-              isDark
-                ? 'bg-[#12241D] border-[#234034] fintech-card-dark'
-                : 'bg-white border-[#DFD7EB] fintech-card-light'
-            }`}
-          >
+          <div>
             {filteredExpenses.length === 0 ? (
               <div className={`p-8 sm:p-12 text-center text-xs ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
                 Tidak ada data transaksi yang sesuai filter pencarian.
@@ -628,9 +623,8 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
                             </div>
                           </td>
                           <td className="py-3.5 px-4 whitespace-nowrap">
-                            <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border ${catStyle.bg} ${catStyle.text} ${catStyle.border}`}
-                            >
+                            <span className={`inline-flex items-center gap-2 text-xs font-semibold ${catStyle.text}`}>
+                              <span className={`w-2 h-2 rounded-full shrink-0 ${catStyle.dot}`} />
                               <CategoryIcon category={item.kategori} className="w-3.5 h-3.5 shrink-0" />
                               <span>{item.kategori}</span>
                             </span>
@@ -701,13 +695,11 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
               </p>
             </div>
             <span
-              className={`text-xs font-mono tabular-nums px-3 py-1 rounded-md border font-bold shrink-0 ${
-                isDark
-                  ? 'bg-[#182E25] text-[#ECFDF5] border-[#234034]'
-                  : 'bg-[#FAF8FD] text-[#1E1926] border-[#DFD7EB]'
+              className={`text-xs font-mono tabular-nums font-bold shrink-0 ${
+                isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'
               }`}
             >
-              {userAccountRows.length} Akun
+              · {userAccountRows.length} Akun
             </span>
           </div>
 
@@ -768,24 +760,12 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
                       </div>
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
-                        isDark
-                          ? 'bg-[#182E25] text-[#34D399] border-[#234034]'
-                          : 'bg-[#FAF8FD] text-[#7C3AED] border-[#DFD7EB]'
-                      }`}>
+                      <span className={`text-xs font-semibold ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`}>
                         Pengguna
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-center whitespace-nowrap font-mono tabular-nums text-xs">
-                      <span
-                        className={`px-2.5 py-1 rounded-md font-semibold border ${
-                          isDark
-                            ? 'bg-[#091712] border-[#234034] text-[#ECFDF5]'
-                            : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#1E1926]'
-                        }`}
-                      >
-                        {u.txCount} Catatan
-                      </span>
+                    <td className={`py-3.5 px-4 text-center whitespace-nowrap font-mono tabular-nums text-xs font-semibold ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
+                      {u.txCount} Catatan
                     </td>
                     <td className={`py-3.5 px-4 text-right whitespace-nowrap font-mono tabular-nums text-xs font-bold ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
                       {formatRupiah(u.totalAmount)}

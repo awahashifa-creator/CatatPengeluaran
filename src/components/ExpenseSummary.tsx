@@ -50,18 +50,20 @@ export const ExpenseSummary: React.FC<ExpenseSummaryProps> = ({
 
   return (
     <div
-      className={`h-full border rounded-xl p-5 sm:p-6 flex flex-col justify-between gap-5 transition-colors duration-300 ${
+      className={`h-full border rounded-xl overflow-hidden flex flex-col justify-between transition-colors duration-300 ${
         isDark
           ? 'bg-[#12241D] border-[#234034] text-[#ECFDF5] fintech-card-dark'
           : 'bg-white border-[#DFD7EB] text-[#1E1926] fintech-card-light'
       }`}
     >
-      <div className="space-y-5">
-        {/* Unboxed User Account Scope Header */}
+      <div>
+        {/* Hairline User Account Scope Strip */}
         {userName && (
           <div
-            className={`flex items-center justify-between flex-wrap gap-2 text-xs pb-3 border-b transition-colors duration-300 ${
-              isDark ? 'border-[#234034]' : 'border-[#DFD7EB]'
+            className={`px-5 sm:px-6 py-3 border-b flex items-center justify-between flex-wrap gap-2 text-xs transition-colors duration-300 ${
+              isDark
+                ? 'bg-[#182E25]/65 border-[#234034]'
+                : 'bg-[#FAF8FD] border-[#DFD7EB]'
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
@@ -91,16 +93,14 @@ export const ExpenseSummary: React.FC<ExpenseSummaryProps> = ({
           </div>
         )}
 
-        {/* Asymmetric Hero Ledger + Quick Metrics Cluster */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-stretch">
-          {/* Dominant Primary Total Block (7/12) */}
-          <div
-            className={`md:col-span-7 p-4 sm:p-5 rounded-lg border flex flex-col justify-between gap-3 transition-colors duration-300 ${
-              isDark
-                ? 'bg-[#182E25] border-[#234034]'
-                : 'bg-[#FAF8FD] border-[#DFD7EB]'
-            }`}
-          >
+        {/* Asymmetric Hero Ledger + Quick Metrics Row (1-Level Hairline Split) */}
+        <div
+          className={`grid grid-cols-1 md:grid-cols-12 items-stretch ${
+            isDark ? 'divide-y md:divide-y-0 md:divide-x divide-[#234034]' : 'divide-y md:divide-y-0 md:divide-x divide-[#DFD7EB]'
+          }`}
+        >
+          {/* Dominant Primary Total Section (7/12) */}
+          <div className="md:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-4">
             <div
               className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${
                 isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'
@@ -128,22 +128,20 @@ export const ExpenseSummary: React.FC<ExpenseSummaryProps> = ({
             </div>
           </div>
 
-          {/* Secondary Stacked Metric Tiles (5/12) */}
-          <div className="md:col-span-5 grid grid-cols-2 md:grid-cols-1 gap-3">
-            <div
-              className={`p-3.5 rounded-lg border flex flex-col justify-between transition-colors duration-300 ${
-                isDark
-                  ? 'bg-[#091712]/60 border-[#234034] text-[#ECFDF5]'
-                  : 'bg-white border-[#DFD7EB] text-[#1E1926]'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 mb-1">
+          {/* Secondary Hairline-Divided Metrics Column (5/12) */}
+          <div
+            className={`md:col-span-5 grid grid-cols-2 md:grid-cols-1 ${
+              isDark ? 'divide-x md:divide-x-0 md:divide-y divide-[#234034]' : 'divide-x md:divide-x-0 md:divide-y divide-[#DFD7EB]'
+            }`}
+          >
+            <div className="p-4 sm:px-5 sm:py-4 flex flex-col justify-between gap-1">
+              <div className="flex items-center justify-between gap-2">
                 <span className={`text-xs font-semibold ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
                   Rata-rata
                 </span>
                 <ReceiptText className={`w-3.5 h-3.5 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
               </div>
-              <div className="flex items-baseline justify-between gap-2 flex-wrap">
+              <div className="flex items-baseline justify-between gap-2 flex-wrap pt-1">
                 <span
                   className={`text-base sm:text-lg font-bold font-mono tabular-nums ${
                     isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'
@@ -157,20 +155,14 @@ export const ExpenseSummary: React.FC<ExpenseSummaryProps> = ({
               </div>
             </div>
 
-            <div
-              className={`p-3.5 rounded-lg border flex flex-col justify-between transition-colors duration-300 ${
-                isDark
-                  ? 'bg-[#091712]/60 border-[#234034] text-[#ECFDF5]'
-                  : 'bg-white border-[#DFD7EB] text-[#1E1926]'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 mb-1">
+            <div className="p-4 sm:px-5 sm:py-4 flex flex-col justify-between gap-1">
+              <div className="flex items-center justify-between gap-2">
                 <span className={`text-xs font-semibold ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
                   Terbesar
                 </span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-rose-500" />
               </div>
-              <div className="flex items-baseline justify-between gap-2 flex-wrap">
+              <div className="flex items-baseline justify-between gap-2 flex-wrap pt-1">
                 <span
                   className={`text-base sm:text-lg font-bold font-mono tabular-nums ${
                     isDark ? 'text-rose-400' : 'text-rose-600'
@@ -187,9 +179,13 @@ export const ExpenseSummary: React.FC<ExpenseSummaryProps> = ({
         </div>
       </div>
 
-      {/* Category Breakdown */}
+      {/* Category Breakdown Section (Hairline-Separated, Zero Nested Cards) */}
       {categoryList.length > 0 && (
-        <div className="space-y-3 pt-1">
+        <div
+          className={`px-5 sm:px-6 py-4 border-t space-y-3.5 transition-colors duration-300 ${
+            isDark ? 'border-[#234034]' : 'border-[#DFD7EB]'
+          }`}
+        >
           <div
             className={`flex items-center justify-between text-xs font-bold ${
               isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'
@@ -199,15 +195,15 @@ export const ExpenseSummary: React.FC<ExpenseSummaryProps> = ({
               <PieChart className={`w-3.5 h-3.5 ${isDark ? 'text-[#34D399]' : 'text-[#7C3AED]'}`} />
               <span>Rincian Pengeluaran Berdasarkan Kategori</span>
             </span>
-            <span className={`text-[11px] font-semibold tabular-nums ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
+            <span className={`text-[11px] font-medium tabular-nums ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
               {categoryList.length} kategori aktif
             </span>
           </div>
 
-          {/* Visual Stacked Progress Bar */}
+          {/* Visual Stacked Proportion Bar */}
           <div
-            className={`h-2 w-full rounded-md overflow-hidden flex gap-0.5 p-0.5 border transition-colors duration-300 ${
-              isDark ? 'bg-[#091712] border-[#234034]' : 'bg-[#FAF8FD] border-[#DFD7EB]'
+            className={`h-2 w-full rounded-full overflow-hidden flex gap-0.5 ${
+              isDark ? 'bg-[#091712]' : 'bg-[#F5F2FA]'
             }`}
           >
             {categoryList.map((catItem) => {
@@ -217,35 +213,33 @@ export const ExpenseSummary: React.FC<ExpenseSummaryProps> = ({
                 <div
                   key={catItem.category}
                   style={{ width: `${Math.max(catItem.percentage, 2.5)}%` }}
-                  className={`${details.dot} h-full rounded-xs transition-all`}
+                  className={`${details.dot} h-full transition-all`}
                   title={`${catItem.category}: ${formatRupiah(catItem.total)} (${catItem.percentage.toFixed(1)}%)`}
                 />
               );
             })}
           </div>
 
-          {/* Category Cards Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 pt-0.5">
+          {/* Flat Hairline Category Breakdown List */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 pt-1">
             {categoryList.map((catItem) => {
               const details =
                 CATEGORY_DETAILS[catItem.category] || CATEGORY_DETAILS['Lainnya'];
               return (
                 <div
                   key={catItem.category}
-                  className={`p-2.5 rounded-lg border transition-colors duration-200 flex items-center justify-between gap-2 ${
-                    isDark
-                      ? 'bg-[#182E25]/60 border-[#234034] hover:border-[#34D399]/50'
-                      : 'bg-[#FAF8FD] border-[#DFD7EB] hover:border-[#8B5CF6]/60'
+                  className={`py-1.5 border-b flex items-center justify-between gap-2.5 ${
+                    isDark ? 'border-[#234034]/65' : 'border-[#DFD7EB]/75'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 overflow-hidden">
-                    <div
-                      className={`w-7 h-7 rounded-md ${details.bg} ${details.border} border flex items-center justify-center shrink-0 ${details.text}`}
-                    >
-                      <CategoryIcon category={catItem.category} className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="truncate">
-                      <div className={`text-xs font-bold truncate ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${details.dot}`} />
+                    <CategoryIcon
+                      category={catItem.category}
+                      className={`w-3.5 h-3.5 shrink-0 ${details.text}`}
+                    />
+                    <div className="min-w-0">
+                      <div className={`text-xs font-semibold truncate ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
                         {catItem.category}
                       </div>
                       <div className={`text-[11px] font-medium tabular-nums ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>

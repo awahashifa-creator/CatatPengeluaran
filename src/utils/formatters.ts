@@ -111,12 +111,12 @@ export const CATEGORY_DETAILS: Record<
     bsBadge: 'bg-cyan-500/15 text-cyan-700 border-cyan-300 dark:text-cyan-300 dark:border-cyan-500/30',
   },
   'Lainnya': {
-    bg: 'bg-slate-500/10 dark:bg-slate-500/15',
-    text: 'text-slate-800 dark:text-slate-300',
-    border: 'border-slate-400/40 dark:border-slate-500/30',
-    dot: 'bg-slate-500',
+    bg: 'bg-[#635A73]/10 dark:bg-[#94B8A8]/15',
+    text: 'text-[#635A73] dark:text-[#94B8A8]',
+    border: 'border-[#DFD7EB] dark:border-[#234034]',
+    dot: 'bg-[#635A73] dark:bg-[#94B8A8]',
     iconName: 'CircleEllipsis',
-    bsBadge: 'bg-slate-500/15 text-slate-700 border-slate-300 dark:text-slate-300 dark:border-slate-500/30',
+    bsBadge: 'bg-[#635A73]/15 text-[#635A73] border-[#DFD7EB] dark:text-[#94B8A8] dark:border-[#234034]',
   },
 };
 
