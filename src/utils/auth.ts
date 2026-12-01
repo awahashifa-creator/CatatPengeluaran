@@ -4,6 +4,8 @@ export const LOCAL_USERS_KEY = 'catat_pengeluaran_users_v1';
 export const LOCAL_CURRENT_USER_KEY = 'catat_pengeluaran_current_user_v1';
 export const ADMIN_BOOTSTRAP_EMAIL = 'admin@catatpengeluaran.local';
 export const USERNAME_REGEX = /^[a-z0-9_-]{3,30}$/;
+const DEFAULT_ADMIN_SALTED_HASH =
+  '35f6eb6b16b3adda91a3a98f71d34bf6:8fa390ad79af15b50f57195f88447942a2c8f081052625d52a2077727f09fa38';
 
 export interface AuthActionResult {
   success: boolean;
@@ -85,18 +87,44 @@ export function toPublicUser(acc: StoredUserAccount): User {
 }
 
 export function readStoredAccounts(): StoredUserAccount[] {
+  let list: StoredUserAccount[] = [];
   try {
     const raw = localStorage.getItem(LOCAL_USERS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is StoredUserAccount =>
-        Boolean(item && typeof item.id === 'string' && typeof item.email === 'string')
-    );
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        list = parsed.filter(
+          (item): item is StoredUserAccount =>
+            Boolean(item && typeof item.id === 'string' && typeof item.email === 'string')
+        );
+      }
+    }
   } catch {
-    return [];
+    list = [];
   }
+
+  const hasAdmin = list.some((acc) => acc.role === 'admin' && Boolean(acc.passwordHash));
+  if (!hasAdmin) {
+    const nowIso = new Date().toISOString();
+    const defaultAdmin: StoredUserAccount = {
+      id: 'local-admin-1',
+      name: 'Administrator',
+      username: 'admin',
+      email: ADMIN_BOOTSTRAP_EMAIL,
+      role: 'admin',
+      passwordHash: DEFAULT_ADMIN_SALTED_HASH,
+      createdAt: nowIso,
+      lastLogin: nowIso,
+    };
+    list = [defaultAdmin, ...list.filter((acc) => acc.role !== 'admin')];
+    try {
+      localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(list));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  return list;
 }
 
 export function writeStoredAccounts(accounts: StoredUserAccount[]): void {
@@ -212,7 +240,7 @@ export async function loginLocal(
     if (!passwordValid) {
       return {
         success: false,
-        error: 'Kata sandi Administrator salah. Silakan coba lagi.',
+        error: 'Maaf password salah.',
       };
     }
 
@@ -236,7 +264,7 @@ export async function loginLocal(
   if (!targetAcc) {
     return {
       success: false,
-      error: 'Email atau username belum terdaftar. Silakan periksa kembali atau daftar akun baru.',
+      error: 'Alamat email belum terdaftar. Silakan periksa kembali atau daftar akun baru.',
     };
   }
 
@@ -251,7 +279,7 @@ export async function loginLocal(
   if (!passwordValid) {
     return {
       success: false,
-      error: 'Kata sandi salah. Pastikan Anda memasukkan kata sandi yang benar.',
+      error: 'Maaf password salah.',
     };
   }
 

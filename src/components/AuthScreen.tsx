@@ -49,7 +49,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [password, setPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [name, setName] = useState('');
-  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
 
   const [isBusy, setIsBusy] = useState(false);
@@ -112,7 +111,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
     setIsBusy(true);
     try {
-      const res = await registerUserLocal(name, email, password, username);
+      const res = await registerUserLocal(name, email, password);
       handleAuthResult(res);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Gagal mendaftarkan akun.');
@@ -431,16 +430,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               <div className="space-y-4">
                 <form onSubmit={(e) => handleLogin(e, false)} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className={labelClass}>Email atau Username</label>
+                    <label className={labelClass}>Alamat Email</label>
                     <div className="relative">
-                      <UserIcon className={iconClass} />
+                      <Mail className={iconClass} />
                       <input
-                        type="text"
-                        placeholder="Masukkan email atau username"
+                        type="email"
+                        placeholder="Masukkan alamat email"
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
                         required
-                        autoComplete="username"
+                        autoComplete="email"
                         className={inputClass}
                       />
                     </div>
@@ -555,38 +554,19 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className={labelClass}>Alamat Email</label>
-                    <div className="relative">
-                      <Mail className={iconClass} />
-                      <input
-                        type="email"
-                        placeholder="nama@email.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                        maxLength={120}
-                        className={inputClass}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className={labelClass}>Username (Opsional)</label>
-                    <div className="relative">
-                      <AtSign className={iconClass} />
-                      <input
-                        type="text"
-                        placeholder="Otomatis jika kosong"
-                        value={username}
-                        onChange={(e) =>
-                          setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))
-                        }
-                        maxLength={30}
-                        className={inputClass}
-                      />
-                    </div>
+                <div className="space-y-1">
+                  <label className={labelClass}>Alamat Email</label>
+                  <div className="relative">
+                    <Mail className={iconClass} />
+                    <input
+                      type="email"
+                      placeholder="nama@email.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      maxLength={120}
+                      className={inputClass}
+                    />
                   </div>
                 </div>
 
@@ -652,17 +632,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     Atur Ulang Kata Sandi Lokal
                   </h3>
                   <p className={`text-xs ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
-                    Masukkan email atau username akun terdaftar untuk menetapkan kata sandi baru.
+                    Masukkan alamat email akun terdaftar untuk menetapkan kata sandi baru.
                   </p>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className={labelClass}>Email atau Username Akun</label>
+                  <label className={labelClass}>Alamat Email Akun</label>
                   <div className="relative">
-                    <UserIcon className={iconClass} />
+                    <Mail className={iconClass} />
                     <input
                       type="text"
-                      placeholder="Masukkan email atau username"
+                      placeholder="Masukkan alamat email"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
                       required
