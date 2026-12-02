@@ -76,15 +76,30 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
     return map;
   }, [accounts]);
 
+  const accountsEmailMap = useMemo(() => {
+    const map = new Map<string, StoredUserAccount>();
+    accounts.forEach((acc) => {
+      if (acc.email) {
+        map.set(acc.email.toLowerCase(), acc);
+      }
+    });
+    return map;
+  }, [accounts]);
+
   const getItemUser = (item: ExpenseItem) => {
     if (item.userId && accountsMap.has(item.userId)) {
       const acc = accountsMap.get(item.userId)!;
-      return { name: acc.name, email: acc.email, role: acc.role };
+      return { id: acc.id, name: acc.name, email: acc.email, role: acc.role };
+    }
+    const emailKey = (item.userEmail || '').toLowerCase();
+    if (emailKey && accountsEmailMap.has(emailKey)) {
+      const acc = accountsEmailMap.get(emailKey)!;
+      return { id: acc.id, name: acc.name, email: acc.email, role: acc.role };
     }
     if (item.userName) {
-      return { name: item.userName, email: item.userEmail || '', role: 'user' };
+      return { id: item.userId || emailKey || item.userName, name: item.userName, email: item.userEmail || '', role: 'user' };
     }
-    return { name: 'Pengguna', email: item.userEmail || '', role: 'user' };
+    return { id: emailKey || 'unknown', name: 'Pengguna', email: item.userEmail || '', role: 'user' };
   };
 
   const uniqueUsersInExpenses = useMemo(() => {
@@ -102,7 +117,7 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
 
     expenses.forEach((item) => {
       const user = getItemUser(item);
-      const key = item.userId || user.name;
+      const key = user.id;
       if (!userMap.has(key)) {
         userMap.set(key, {
           id: key,
@@ -118,7 +133,7 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
     });
 
     return Array.from(userMap.values());
-  }, [expenses, regularUserAccounts, accountsMap]);
+  }, [expenses, regularUserAccounts, accountsMap, accountsEmailMap]);
 
   const totalExpenseAmount = useMemo(
     () => expenses.reduce((acc, curr) => acc + curr.jumlah, 0),
@@ -138,7 +153,9 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
 
         const matchUser =
           selectedUserFilter === 'all' ||
+          itemUser.id === selectedUserFilter ||
           item.userId === selectedUserFilter ||
+          (item.userEmail && item.userEmail.toLowerCase() === selectedUserFilter.toLowerCase()) ||
           itemUser.name === selectedUserFilter;
 
         const matchCategory =
@@ -161,7 +178,7 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
         }
         return 0;
       });
-  }, [expenses, searchTerm, selectedUserFilter, selectedCategory, sortBy, accountsMap]);
+  }, [expenses, searchTerm, selectedUserFilter, selectedCategory, sortBy, accountsMap, accountsEmailMap]);
 
   const filteredExpenseAmount = useMemo(
     () => filteredExpenses.reduce((acc, curr) => acc + curr.jumlah, 0),
@@ -170,8 +187,14 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
 
   const userAccountRows = useMemo(() => {
     return uniqueUsersInExpenses.map((u) => {
-      const account = accountsMap.get(u.id);
-      const userTxs = expenses.filter((e) => e.userId === u.id || getItemUser(e).name === u.name);
+      const account = accountsMap.get(u.id) || (u.email ? accountsEmailMap.get(u.email.toLowerCase()) : undefined);
+      const userTxs = expenses.filter((e) => {
+        const resolved = getItemUser(e);
+        return (
+          resolved.id === u.id ||
+          (u.email && e.userEmail && e.userEmail.toLowerCase() === u.email.toLowerCase())
+        );
+      });
       const totalAmount = userTxs.reduce((sum, curr) => sum + curr.jumlah, 0);
       return {
         ...u,
@@ -181,7 +204,7 @@ export const AdminUserDataView: React.FC<AdminUserDataViewProps> = ({
         totalAmount,
       };
     });
-  }, [uniqueUsersInExpenses, expenses, accountsMap]);
+  }, [uniqueUsersInExpenses, expenses, accountsMap, accountsEmailMap]);
 
   useEffect(() => {
     if (

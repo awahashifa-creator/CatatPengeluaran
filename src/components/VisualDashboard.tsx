@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   TrendingUp,
   PieChart as PieChartIcon,
@@ -7,6 +7,8 @@ import {
   ArrowUpRight,
   Target,
   Layers,
+  Check,
+  Loader2,
 } from 'lucide-react';
 import { ExpenseItem, ExpenseCategory } from '../types';
 import { formatRupiah, formatDateIndonesian, CATEGORY_DETAILS } from '../utils/formatters';
@@ -14,6 +16,8 @@ import { CategoryIcon } from './CategoryIcon';
 
 interface VisualDashboardProps {
   items: ExpenseItem[];
+  monthlyBudget?: number;
+  onUpdateMonthlyBudget?: (amount: number) => Promise<void> | void;
   theme?: 'dark' | 'light';
 }
 
@@ -21,11 +25,42 @@ type PeriodFilter = 'all' | 'today' | '7days' | 'month';
 
 export const VisualDashboard: React.FC<VisualDashboardProps> = ({
   items,
+  monthlyBudget = 0,
+  onUpdateMonthlyBudget,
   theme = 'dark',
 }) => {
   const isDark = theme === 'dark';
   const [period, setPeriod] = useState<PeriodFilter>('all');
-  const [budgetLimit, setBudgetLimit] = useState<number>(5000000);
+  const [budgetLimit, setBudgetLimit] = useState<number>(monthlyBudget);
+  const [budgetInput, setBudgetInput] = useState<string>(
+    monthlyBudget > 0 ? String(monthlyBudget) : ''
+  );
+  const [isSavingBudget, setIsSavingBudget] = useState(false);
+
+  useEffect(() => {
+    const clean = Math.max(0, Math.round(monthlyBudget || 0));
+    setBudgetLimit(clean);
+    setBudgetInput(clean > 0 ? String(clean) : '');
+  }, [monthlyBudget]);
+
+  const handleApplyBudget = async (nextBudget: number) => {
+    const clean = Math.max(0, Math.round(nextBudget || 0));
+    setBudgetLimit(clean);
+    setBudgetInput(clean > 0 ? String(clean) : '');
+    if (!onUpdateMonthlyBudget) return;
+    setIsSavingBudget(true);
+    try {
+      await onUpdateMonthlyBudget(clean);
+    } finally {
+      setIsSavingBudget(false);
+    }
+  };
+
+  const handleSubmitCustomBudget = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const numeric = parseInt(budgetInput.replace(/[^\d]/g, ''), 10) || 0;
+    await handleApplyBudget(numeric);
+  };
 
   const todayStr = new Date().toISOString().split('T')[0];
 
@@ -357,7 +392,11 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
             </div>
             <span
               className={`text-[11px] font-bold uppercase tracking-wider ${
-                budgetUsagePercent >= 100
+                budgetLimit <= 0
+                  ? isDark
+                    ? 'text-[#94B8A8]'
+                    : 'text-[#635A73]'
+                  : budgetUsagePercent >= 100
                   ? 'text-rose-500'
                   : budgetUsagePercent >= 75
                   ? isDark
@@ -368,7 +407,14 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                   : 'text-[#7C3AED]'
               }`}
             >
-              · {budgetUsagePercent >= 100 ? 'Melebihi' : budgetUsagePercent >= 75 ? 'Waspada' : 'Aman'}
+              ·{' '}
+              {budgetLimit <= 0
+                ? 'Belum Diatur'
+                : budgetUsagePercent >= 100
+                ? 'Melebihi'
+                : budgetUsagePercent >= 75
+                ? 'Waspada'
+                : 'Aman'}
             </span>
           </div>
 
@@ -411,20 +457,53 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
               />
             </div>
 
-            <div className={`pt-3 border-t space-y-2 ${isDark ? 'border-[#234034]' : 'border-[#DFD7EB]'}`}>
+            <div className={`pt-3 border-t space-y-2.5 ${isDark ? 'border-[#234034]' : 'border-[#DFD7EB]'}`}>
               <label className={`text-[11px] flex items-center justify-between font-medium ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
                 <span>Atur Plafon Budget:</span>
                 <span className={`font-mono font-bold tabular-nums ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
                   {formatRupiah(budgetLimit)}
                 </span>
               </label>
+
+              <form onSubmit={handleSubmitCustomBudget} className="flex gap-1.5">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="Nominal plafon (cth: 5000000)"
+                  value={budgetInput}
+                  onChange={(e) => setBudgetInput(e.target.value.replace(/[^\d]/g, ''))}
+                  className={`flex-1 min-w-0 border rounded-md px-2.5 py-1.5 text-xs font-mono tabular-nums focus:outline-none transition-colors ${
+                    isDark
+                      ? 'bg-[#091712] border-[#234034] text-[#ECFDF5] placeholder:text-[#94B8A8]/55 focus:border-[#10B981]'
+                      : 'bg-[#FAF8FD] border-[#DFD7EB] text-[#1E1926] placeholder:text-[#635A73]/65 focus:bg-white focus:border-[#7C3AED]'
+                  }`}
+                />
+                <button
+                  type="submit"
+                  disabled={isSavingBudget}
+                  className={`px-3 py-1.5 rounded-md text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 disabled:opacity-60 ${
+                    isDark
+                      ? 'bg-[#10B981] hover:bg-[#059669] text-[#041F15]'
+                      : 'bg-[#7C3AED] hover:bg-[#6D28D9] text-white'
+                  }`}
+                >
+                  {isSavingBudget ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Check className="w-3 h-3" />
+                  )}
+                  <span>Simpan</span>
+                </button>
+              </form>
+
               <div className="flex gap-1.5">
                 {[3000000, 5000000, 10000000].map((amt) => (
                   <button
                     key={amt}
                     type="button"
-                    onClick={() => setBudgetLimit(amt)}
-                    className={`flex-1 py-1.5 rounded-md text-[11px] font-bold tabular-nums transition-colors border cursor-pointer whitespace-nowrap shrink-0 ${
+                    disabled={isSavingBudget}
+                    onClick={() => handleApplyBudget(amt)}
+                    className={`flex-1 py-1.5 rounded-md text-[11px] font-bold tabular-nums transition-colors border cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60 ${
                       budgetLimit === amt
                         ? isDark
                           ? 'bg-[#10B981] hover:bg-[#059669] text-[#041F15] border-[#10B981]'

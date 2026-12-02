@@ -28,34 +28,35 @@ import {
   StoredUserAccount,
 } from './types';
 import { getTodayDateString, formatRupiah, formatDateIndonesian } from './utils/formatters';
-import { getLocalSessionUser, logoutLocal } from './utils/auth';
+import {
+  getLocalSessionUser,
+  logoutLocal,
+  refreshSessionUserFromSupabase,
+} from './utils/auth';
 import { parseExpensesHeuristically } from './utils/heuristicParser';
 import { DEFAULT_CATEGORY_DEFINITIONS } from './utils/categories';
+import { getLocalCategories } from './utils/localDataService';
 import {
-  addLocalExpensesBatch,
-  adminDeleteLocalUserAndData,
-  bulkDeleteLocalExpenses,
-  deleteLocalExpense,
-  getLocalAccountsForAdmin,
-  getLocalCategories,
-  getLocalExpenses,
-  restoreLocalExpenses,
-  updateLocalExpense,
-} from './utils/localDataService';
+  addSupabaseTransactionsBatch,
+  adminDeleteSupabaseUserAndData,
+  bulkDeleteSupabaseTransactions,
+  deleteSupabaseTransaction,
+  fetchSupabaseAccountsForAdmin,
+  fetchSupabaseTransactions,
+  restoreSupabaseTransactions,
+  updateSupabaseMonthlyBudget,
+  updateSupabaseTransaction,
+} from './utils/supabaseService';
 import { exportExpensesToPdf } from './utils/pdfExport';
 import { Table, Code2, CheckCircle2 } from 'lucide-react';
 
 export default function App() {
-  // Authentication state loaded synchronously from localStorage
+  // Authentication state cached in storage and hydrated from Supabase on mount
   const [currentUser, setCurrentUser] = useState<User | null>(() => getLocalSessionUser());
 
-  // LocalStorage data states
-  const [items, setItems] = useState<ExpenseItem[]>(() =>
-    currentUser ? getLocalExpenses(currentUser) : []
-  );
-  const [accounts, setAccounts] = useState<StoredUserAccount[]>(() =>
-    currentUser?.role === 'admin' ? getLocalAccountsForAdmin() : []
-  );
+  // Supabase & local category data states
+  const [items, setItems] = useState<ExpenseItem[]>([]);
+  const [accounts, setAccounts] = useState<StoredUserAccount[]>([]);
   const [categories, setCategories] = useState<CategoryDefinition[]>(() =>
     currentUser ? getLocalCategories() : DEFAULT_CATEGORY_DEFINITIONS
   );
@@ -172,38 +173,81 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  const refreshLocalData = useCallback((user: User | null) => {
+  const refreshSupabaseData = useCallback(async (user: User | null) => {
     if (!user) {
       setItems([]);
       setAccounts([]);
       setCategories(DEFAULT_CATEGORY_DEFINITIONS);
       return;
     }
-    setItems(getLocalExpenses(user));
+
     setCategories(getLocalCategories());
-    setAccounts(user.role === 'admin' ? getLocalAccountsForAdmin() : []);
+    try {
+      if (user.role === 'admin') {
+        const nextAccounts = await fetchSupabaseAccountsForAdmin();
+        const nextExpenses = await fetchSupabaseTransactions(user, nextAccounts);
+        setAccounts(nextAccounts);
+        setItems(nextExpenses);
+      } else {
+        const nextExpenses = await fetchSupabaseTransactions(user);
+        setAccounts([]);
+        setItems(nextExpenses);
+      }
+    } catch (err: any) {
+      console.error('Supabase sync error:', err);
+      showToast(
+        'error',
+        err?.message || 'Gagal memuat data terbaru dari database Supabase.',
+        'Koneksi Database Bermasalah'
+      );
+    }
   }, []);
 
+  // Re-hydrate fresh user profile (including monthlyBudget) & data from Supabase on initial load
   useEffect(() => {
-    refreshLocalData(currentUser);
-  }, [currentUser, refreshLocalData]);
+    let isCancelled = false;
 
-  // Keep tabs in sync when localStorage updates from another tab
+    const hydrateFromSupabase = async () => {
+      const cached = getLocalSessionUser();
+      if (!cached) return;
+
+      try {
+        const freshUser = await refreshSessionUserFromSupabase();
+        if (isCancelled) return;
+        setCurrentUser(freshUser);
+        if (freshUser) {
+          await refreshSupabaseData(freshUser);
+        } else {
+          setItems([]);
+          setAccounts([]);
+        }
+      } catch (err) {
+        console.error('Session hydration error:', err);
+      }
+    };
+
+    hydrateFromSupabase();
+    return () => {
+      isCancelled = true;
+    };
+  }, [refreshSupabaseData]);
+
+  // Keep tabs in sync when session storage updates from another tab
   useEffect(() => {
-    const handleStorageChange = () => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key && e.key !== 'catat_pengeluaran_current_user_v1') return;
       const latestSession = getLocalSessionUser();
       setCurrentUser(latestSession);
-      refreshLocalData(latestSession);
+      refreshSupabaseData(latestSession);
     };
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, [refreshLocalData]);
+  }, [refreshSupabaseData]);
 
   // Separate and isolate expenses per user
   const currentUserExpenses = useMemo(() => {
     if (!currentUser) return [];
     return items.filter((item) => {
-      if (item.userId && item.userId === currentUser.id) return true;
       if (
         item.userEmail &&
         currentUser.email &&
@@ -211,15 +255,16 @@ export default function App() {
       ) {
         return true;
       }
+      if (item.userId && item.userId === currentUser.id) return true;
       return false;
     });
   }, [items, currentUser]);
 
   // Auth handlers
-  const handleLoginSuccess = (user: User) => {
+  const handleLoginSuccess = async (user: User) => {
     setCurrentUser(user);
     setMainView('expenses');
-    refreshLocalData(user);
+    await refreshSupabaseData(user);
     showToast(
       'success',
       `Selamat datang, ${user.name}! Anda masuk sebagai peran ${user.role.toUpperCase()}.`,
@@ -301,8 +346,8 @@ export default function App() {
         rawInputSnippet: text,
       }));
 
-      const newItems = addLocalExpensesBatch(rawItems, currentUser);
-      refreshLocalData(currentUser);
+      const newItems = await addSupabaseTransactionsBatch(rawItems, currentUser);
+      await refreshSupabaseData(currentUser);
 
       const msg = `Berhasil mengekstrak ${newItems.length} item pengeluaran!`;
       setStatusMessage({
@@ -420,29 +465,37 @@ export default function App() {
           <span className="font-mono font-bold text-rose-400">{formatRupiah(item.jumlah)}</span>
         </div>
       ),
-      onConfirm: () => {
+      onConfirm: async () => {
         const deletedItem = item;
-        deleteLocalExpense(item.id, currentUser);
-        refreshLocalData(currentUser);
-        showToast(
-          'success',
-          `Pengeluaran "${item.keterangan}" (${formatRupiah(item.jumlah)}) telah dihapus.`,
-          'Data Terhapus',
-          'delete',
-          {
-            label: 'Urungkan Hapus',
-            onClick: () => {
-              restoreLocalExpenses([deletedItem], currentUser);
-              refreshLocalData(currentUser);
-              showToast(
-                'info',
-                `Catatan "${deletedItem.keterangan}" telah dipulihkan kembali.`,
-                'Penghapusan Dibatalkan',
-                'tambah'
-              );
-            },
-          }
-        );
+        try {
+          await deleteSupabaseTransaction(item.id, currentUser);
+          await refreshSupabaseData(currentUser);
+          showToast(
+            'success',
+            `Pengeluaran "${item.keterangan}" (${formatRupiah(item.jumlah)}) telah dihapus.`,
+            'Data Terhapus',
+            'delete',
+            {
+              label: 'Urungkan Hapus',
+              onClick: async () => {
+                try {
+                  await restoreSupabaseTransactions([deletedItem], currentUser);
+                  await refreshSupabaseData(currentUser);
+                  showToast(
+                    'info',
+                    `Catatan "${deletedItem.keterangan}" telah dipulihkan kembali.`,
+                    'Penghapusan Dibatalkan',
+                    'tambah'
+                  );
+                } catch (err: any) {
+                  showToast('error', err?.message || 'Gagal memulihkan catatan.');
+                }
+              },
+            }
+          );
+        } catch (err: any) {
+          showToast('error', err?.message || 'Gagal menghapus data dari Supabase.');
+        }
       },
     });
   };
@@ -481,40 +534,52 @@ export default function App() {
           </div>
         </div>
       ),
-      onConfirm: () => {
+      onConfirm: async () => {
         const idSet = new Set(selectedIds);
         const backupDeleted = items.filter((i) => idSet.has(i.id));
-        bulkDeleteLocalExpenses(selectedIds, currentUser);
-        refreshLocalData(currentUser);
-        showToast(
-          'success',
-          `Berhasil menghapus ${selectedIds.length} catatan pengeluaran terpilih (${formatRupiah(totalNominal)}).`,
-          'Multi-Delete Selesai',
-          'delete',
-          {
-            label: 'Urungkan Hapus Semua',
-            onClick: () => {
-              restoreLocalExpenses(backupDeleted, currentUser);
-              refreshLocalData(currentUser);
-              showToast(
-                'info',
-                `${backupDeleted.length} transaksi telah dipulihkan kembali.`,
-                'Penghapusan Dibatalkan',
-                'tambah'
-              );
-            },
-          }
-        );
+        try {
+          await bulkDeleteSupabaseTransactions(selectedIds, currentUser);
+          await refreshSupabaseData(currentUser);
+          showToast(
+            'success',
+            `Berhasil menghapus ${selectedIds.length} catatan pengeluaran terpilih (${formatRupiah(totalNominal)}).`,
+            'Multi-Delete Selesai',
+            'delete',
+            {
+              label: 'Urungkan Hapus Semua',
+              onClick: async () => {
+                try {
+                  await restoreSupabaseTransactions(backupDeleted, currentUser);
+                  await refreshSupabaseData(currentUser);
+                  showToast(
+                    'info',
+                    `${backupDeleted.length} transaksi telah dipulihkan kembali.`,
+                    'Penghapusan Dibatalkan',
+                    'tambah'
+                  );
+                } catch (err: any) {
+                  showToast('error', err?.message || 'Gagal memulihkan transaksi.');
+                }
+              },
+            }
+          );
+        } catch (err: any) {
+          showToast('error', err?.message || 'Gagal menghapus data dari Supabase.');
+        }
       },
     });
   };
 
   // Quick edit date directly from table row
-  const handleQuickUpdateDate = (id: string, newDate: string) => {
+  const handleQuickUpdateDate = async (id: string, newDate: string) => {
     if (!currentUser) return;
-    updateLocalExpense(id, { tanggal: newDate }, currentUser);
-    refreshLocalData(currentUser);
-    showToast('info', 'Tanggal pengeluaran berhasil diperbarui.', 'Tanggal Diubah');
+    try {
+      await updateSupabaseTransaction(id, { tanggal: newDate }, currentUser);
+      await refreshSupabaseData(currentUser);
+      showToast('info', 'Tanggal pengeluaran berhasil diperbarui.', 'Tanggal Diubah');
+    } catch (err: any) {
+      showToast('error', err?.message || 'Gagal memperbarui tanggal di Supabase.');
+    }
   };
 
   const handleEditItem = (item: ExpenseItem) => {
@@ -527,21 +592,25 @@ export default function App() {
     setIsEditModalOpen(true);
   };
 
-  const handleSaveEdit = (data: Partial<ExpenseItem> & { id?: string }) => {
+  const handleSaveEdit = async (data: Partial<ExpenseItem> & { id?: string }) => {
     if (!currentUser) return;
     if (data.id) {
-      updateLocalExpense(
-        data.id,
-        {
-          tanggal: data.tanggal,
-          kategori: data.kategori,
-          keterangan: data.keterangan,
-          jumlah: data.jumlah,
-        },
-        currentUser
-      );
-      refreshLocalData(currentUser);
-      showToast('success', 'Perubahan catatan pengeluaran berhasil disimpan.', 'Data Diperbarui');
+      try {
+        await updateSupabaseTransaction(
+          data.id,
+          {
+            tanggal: data.tanggal,
+            kategori: data.kategori,
+            keterangan: data.keterangan,
+            jumlah: data.jumlah,
+          },
+          currentUser
+        );
+        await refreshSupabaseData(currentUser);
+        showToast('success', 'Perubahan catatan pengeluaran berhasil disimpan.', 'Data Diperbarui');
+      } catch (err: any) {
+        showToast('error', err?.message || 'Gagal memperbarui catatan di Supabase.');
+      }
     } else {
       const cleanNominal = data.jumlah || 0;
       const cleanDate = data.tanggal || getTodayDateString();
@@ -618,27 +687,31 @@ export default function App() {
             </div>
           </div>
         ),
-        onConfirm: () => {
-          const added = addLocalExpensesBatch(
-            [
-              {
-                tanggal: cleanDate,
-                kategori: cleanKat,
-                keterangan: cleanKet,
-                jumlah: cleanNominal,
-              },
-            ],
-            currentUser
-          );
-          refreshLocalData(currentUser);
-          const created = added[0];
-          if (created) {
-            showToast(
-              'success',
-              `Pengeluaran "${created.keterangan}" (${formatRupiah(created.jumlah)}) pada tanggal ${formatDateIndonesian(created.tanggal)} berhasil ditambahkan!`,
-              'Pengeluaran Baru Ditambahkan',
-              'tambah'
+        onConfirm: async () => {
+          try {
+            const added = await addSupabaseTransactionsBatch(
+              [
+                {
+                  tanggal: cleanDate,
+                  kategori: cleanKat,
+                  keterangan: cleanKet,
+                  jumlah: cleanNominal,
+                },
+              ],
+              currentUser
             );
+            await refreshSupabaseData(currentUser);
+            const created = added[0];
+            if (created) {
+              showToast(
+                'success',
+                `Pengeluaran "${created.keterangan}" (${formatRupiah(created.jumlah)}) pada tanggal ${formatDateIndonesian(created.tanggal)} berhasil ditambahkan!`,
+                'Pengeluaran Baru Ditambahkan',
+                'tambah'
+              );
+            }
+          } catch (err: any) {
+            showToast('error', err?.message || 'Gagal menyimpan catatan ke Supabase.');
           }
         },
       });
@@ -667,30 +740,38 @@ export default function App() {
       confirmLabel: 'Ya, Kosongkan Data',
       cancelLabel: 'Batal',
       type: 'danger',
-      onConfirm: () => {
+      onConfirm: async () => {
         const backupTarget = [...targetExpenses];
         const targetIds = targetExpenses.map((t) => t.id);
-        bulkDeleteLocalExpenses(targetIds, currentUser);
-        refreshLocalData(currentUser);
-        showToast(
-          'warning',
-          `Riwayat pengeluaran (${backupTarget.length} catatan) telah dikosongkan.`,
-          'Data Dikosongkan',
-          'delete',
-          {
-            label: 'Urungkan Pengosongan',
-            onClick: () => {
-              restoreLocalExpenses(backupTarget, currentUser);
-              refreshLocalData(currentUser);
-              showToast(
-                'info',
-                `${backupTarget.length} catatan pengeluaran telah dipulihkan.`,
-                'Data Dipulihkan',
-                'tambah'
-              );
-            },
-          }
-        );
+        try {
+          await bulkDeleteSupabaseTransactions(targetIds, currentUser);
+          await refreshSupabaseData(currentUser);
+          showToast(
+            'warning',
+            `Riwayat pengeluaran (${backupTarget.length} catatan) telah dikosongkan.`,
+            'Data Dikosongkan',
+            'delete',
+            {
+              label: 'Urungkan Pengosongan',
+              onClick: async () => {
+                try {
+                  await restoreSupabaseTransactions(backupTarget, currentUser);
+                  await refreshSupabaseData(currentUser);
+                  showToast(
+                    'info',
+                    `${backupTarget.length} catatan pengeluaran telah dipulihkan.`,
+                    'Data Dipulihkan',
+                    'tambah'
+                  );
+                } catch (err: any) {
+                  showToast('error', err?.message || 'Gagal memulihkan data.');
+                }
+              },
+            }
+          );
+        } catch (err: any) {
+          showToast('error', err?.message || 'Gagal mengosongkan data di Supabase.');
+        }
       },
     });
   };
@@ -761,10 +842,25 @@ export default function App() {
     }
   };
 
-  const handleRestoreData = (newExpenses: ExpenseItem[]) => {
+  const handleRestoreData = async (newExpenses: ExpenseItem[]) => {
     if (!currentUser) return;
-    restoreLocalExpenses(newExpenses, currentUser);
-    refreshLocalData(currentUser);
+    await restoreSupabaseTransactions(newExpenses, currentUser);
+    await refreshSupabaseData(currentUser);
+  };
+
+  const handleUpdateMonthlyBudget = async (newBudget: number) => {
+    if (!currentUser) return;
+    try {
+      const updatedUser = await updateSupabaseMonthlyBudget(currentUser, newBudget);
+      setCurrentUser(updatedUser);
+      showToast(
+        'success',
+        `Plafon anggaran bulanan sebesar ${formatRupiah(updatedUser.monthlyBudget ?? 0)} berhasil disimpan.`,
+        'Plafon Anggaran Disimpan'
+      );
+    } catch (err: any) {
+      showToast('error', err?.message || 'Gagal menyimpan plafon anggaran ke Supabase.');
+    }
   };
 
   const handleDeleteUserRequest = (target: {
@@ -812,9 +908,9 @@ export default function App() {
           </div>
         </div>
       ),
-      onConfirm: () => {
+      onConfirm: async () => {
         try {
-          const res = adminDeleteLocalUserAndData(target.id, currentUser.id);
+          const res = await adminDeleteSupabaseUserAndData(target.id, currentUser.id);
           setAccounts(res.accounts);
           setItems(res.expenses);
 
@@ -901,7 +997,12 @@ export default function App() {
               userEmail={currentUser.email}
             />
 
-            <VisualDashboard items={currentUserExpenses} theme={theme} />
+            <VisualDashboard
+              items={currentUserExpenses}
+              monthlyBudget={currentUser.monthlyBudget ?? 0}
+              onUpdateMonthlyBudget={handleUpdateMonthlyBudget}
+              theme={theme}
+            />
           </div>
         ) : (
           <>
@@ -1033,7 +1134,7 @@ export default function App() {
           targetUserId={adminTargetUserId}
           onRestoreData={handleRestoreData}
           onShowToast={showToast}
-          onCategoriesUpdated={() => refreshLocalData(currentUser)}
+          onCategoriesUpdated={() => refreshSupabaseData(currentUser)}
           onDeleteUser={handleDeleteUserRequest}
           theme={theme}
         />
@@ -1102,7 +1203,7 @@ export default function App() {
               ({currentUser.role.toUpperCase()})
             </span>
             <span>·</span>
-            <span>Tersimpan di perangkat</span>
+            <span>Terhubung ke Supabase</span>
           </div>
         </div>
       </footer>

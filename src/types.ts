@@ -59,6 +59,7 @@ export interface User {
   email: string;
   username?: string;
   role: UserRole;
+  monthlyBudget?: number;
   createdAt: string;
   lastLogin?: string;
 }

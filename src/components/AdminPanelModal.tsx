@@ -18,10 +18,10 @@ import {
 import { CategoryDefinition, ExpenseItem, StoredUserAccount, User } from '../types';
 import {
   addLocalCategory,
-  adminResetLocalUserPassword,
   deleteLocalCategory,
   resetLocalCategories,
 } from '../utils/localDataService';
+import { adminResetSupabaseUserPassword } from '../utils/supabaseService';
 import { CATEGORY_COLOR_PRESETS } from '../utils/categories';
 import { downloadSystemBackup, validateAndParseBackup } from '../utils/backup';
 import { getTodayDateString } from '../utils/formatters';
@@ -142,7 +142,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
 
     setIsSubmitting(true);
     try {
-      const res = await adminResetLocalUserPassword(targetUser.id, newUserPassword);
+      const res = await adminResetSupabaseUserPassword(targetUser.id, newUserPassword);
       if (res.success) {
         const msg = `Kata sandi baru untuk ${targetUser.name} (${targetUser.email}) berhasil disimpan.`;
         setResetSuccess(msg);
@@ -151,6 +151,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
       } else {
         onShowToast('error', res.error || 'Gagal memperbarui kata sandi pengguna.');
       }
+    } catch (err: any) {
+      onShowToast('error', err?.message || 'Gagal memperbarui kata sandi pengguna.');
     } finally {
       setIsSubmitting(false);
     }

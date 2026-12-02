@@ -173,6 +173,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       } else {
         setErrorMsg(res.error || 'Gagal memperbarui kata sandi.');
       }
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Gagal memperbarui kata sandi.');
     } finally {
       setIsBusy(false);
     }
@@ -534,7 +536,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   <span>
                     Daftar akun{' '}
                     <strong className={isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}>Pengguna</strong>{' '}
-                    secara lokal dan langsung masuk ke halaman pencatatan tanpa verifikasi email.
+                    ke database dan langsung masuk ke halaman pencatatan.
                   </span>
                 </div>
 
@@ -629,7 +631,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     <KeyRound className="w-5 h-5" />
                   </div>
                   <h3 className={`text-sm font-bold ${isDark ? 'text-[#ECFDF5]' : 'text-[#1E1926]'}`}>
-                    Atur Ulang Kata Sandi Lokal
+                    Atur Ulang Kata Sandi
                   </h3>
                   <p className={`text-xs ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
                     Masukkan alamat email akun terdaftar untuk menetapkan kata sandi baru.
@@ -721,7 +723,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     Login Administrator (Privat)
                   </h3>
                   <p className={`text-xs ${isDark ? 'text-[#94B8A8]' : 'text-[#635A73]'}`}>
-                    Masuk langsung ke Dashboard Administrator menggunakan akun lokal yang tersimpan di perangkat ini.
+                    Masuk langsung ke Dashboard Administrator menggunakan akun Administrator yang terdaftar.
                   </p>
                 </div>
 

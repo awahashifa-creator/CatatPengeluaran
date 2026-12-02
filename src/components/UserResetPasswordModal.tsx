@@ -56,13 +56,15 @@ export const UserResetPasswordModal: React.FC<UserResetPasswordModalProps> = ({
 
       onShowToast(
         'success',
-        'Kata sandi akun Anda berhasil diperbarui di perangkat ini.',
+        'Kata sandi akun Anda berhasil diperbarui di database.',
         'Kata Sandi Diperbarui'
       );
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       onClose();
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Gagal memperbarui kata sandi.');
     } finally {
       setIsSubmitting(false);
     }
